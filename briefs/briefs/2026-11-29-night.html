@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="scroll-behavior: smooth;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-11-29 深夜 AI 简报</title>
+<style>
+::selection { background: #d97757; color: #fff; }
+  /* Montserrat（拉丁变量字重 100–900，自托管，仅 latin 子集）；中文自然回落 PingFang SC */
+  @font-face {
+    font-family: "Montserrat";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../assets/fonts/montserrat-latin-variable.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Montserrat", "PingFang SC", -apple-system, BlinkMacSystemFont,
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    max-width: 880px; margin: 0 auto; padding: 40px 28px;
+    color: #1f2933; line-height: 1.7; background: #f7f8fa;
+    position: relative;
+  }
+  .corner-meta {
+    position: absolute;
+    top: 28px; right: 28px;
+    text-align: right;
+    font-size: 10.5px;
+    color: #9aa5b1;
+    line-height: 1.6;
+    letter-spacing: 0.2px;
+  }
+  .corner-meta .brand {
+    font-weight: 600;
+    color: #5e6b78;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .corner-meta { top: 14px; right: 12px; font-size: 9px; }
+    .corner-meta .brand { font-size: 9.5px; }
+  }
+  header {
+    border-bottom: 3px solid #1f6feb;
+    padding-bottom: 20px; margin-bottom: 28px;
+  }
+  header .kicker {
+    color: #1f6feb;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5e6b78;
+    letter-spacing: 1px;
+  }
+  .meta { color: #5e6b78; font-size: 14px; }
+  .meta strong { color: #1f6feb; font-weight: 600; }
+
+  .tldr {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border-left: 4px solid #1f6feb;
+    border-radius: 10px;
+    padding: 20px 26px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .tldr h2 {
+    margin: 0 0 12px; font-size: 13px;
+    color: #1e40af; text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 700;
+  }
+  .tldr ul {
+    margin: 0; padding-left: 20px;
+    font-size: 15px; color: #1f2933;
+    line-height: 1.75;
+  }
+  .tldr li { margin-bottom: 6px; }
+  .tldr li::marker { color: #1f6feb; }
+  .tldr-hint {
+    font-size: 11px; color: #5e6b78;
+    font-weight: 400; text-transform: none;
+    letter-spacing: 0; margin-left: 4px;
+  }
+  .tldr-jump {
+    color: inherit; text-decoration: none;
+    border-bottom: 1px dashed rgba(31, 111, 235, 0.35);
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .tldr-jump:hover {
+    color: #1f6feb;
+    border-bottom-color: #1f6feb;
+    border-bottom-style: solid;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #ffffff; border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h3 {
+    margin: 0 0 14px; font-size: 13px; color: #5e6b78;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 14px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: #5e6b78; }
+  .stat-row .value {
+    font-weight: 600; color: #1a1a1a; font-variant-numeric: tabular-nums;
+  }
+  .stat-row .value.hi { color: #1f6feb; }
+
+  .hot-kw { margin-top: 2px; }
+  .hot-kw-chart {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .hot-kw-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .hot-kw-row .kw-name {
+    color: #5e6b78; font-weight: 500;
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hot-kw-row .bar-track {
+    background: #fef3e2; border-radius: 4px;
+    height: 14px; overflow: hidden; position: relative;
+  }
+  .hot-kw-row .bar-fill {
+    background: linear-gradient(90deg, #fb923c, #ea580c);
+    height: 100%; border-radius: 4px;
+    min-width: 2px;
+  }
+  .hot-kw-row .kw-count {
+    color: #c2410c; font-weight: 700;
+    text-align: left; font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topics-section h2 {
+    margin: 8px 0 16px; font-size: 18px; color: #1a1a1a;
+    border-left: 3px solid #1f6feb; padding-left: 12px;
+  }
+  .topic {
+    background: white; padding: 22px 24px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 14px;
+    border-left: 4px solid #1f6feb;
+    scroll-margin-top: 20px;
+  }
+  .topic:target {
+    box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.25);
+    animation: t-flash 1.6s ease-out;
+  }
+  @keyframes t-flash {
+    0%   { background: #ebf3ff; }
+    100% { background: white; }
+  }
+  .topic-meta {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: #5e6b78; margin-bottom: 10px;
+  }
+  .topic-meta .author { font-weight: 600; color: #1a1a1a; }
+  .topic-meta .source {
+    color: #1f6feb; font-size: 12px;
+    background: #ebf3ff; padding: 2px 8px; border-radius: 4px;
+  }
+  .topic-title {
+    font-size: 17px; font-weight: 600; color: #1a1a1a;
+    margin: 6px 0 12px; line-height: 1.45;
+  }
+  .topic-content {
+    white-space: pre-wrap; word-wrap: break-word;
+    font-size: 15px; color: #2d3748;
+  }
+  .topic-content mark, .topic-title mark {
+    background: linear-gradient(transparent 55%, #fde68a 55%);
+    color: inherit; padding: 0 1px;
+    font-weight: 600;
+  }
+  .topic-foot {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed #e5e7eb;
+    display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .kw-tags { flex: 1; min-width: 0; }
+  .kw-tag {
+    display: inline-block; background: #fff4e5; color: #c2410c;
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; margin: 2px 4px 2px 0;
+    font-weight: 500;
+  }
+  .origin-link {
+    font-size: 12px; color: #1f6feb; text-decoration: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .origin-link:hover { text-decoration: underline; }
+  .empty {
+    background: white; padding: 70px 40px; text-align: center;
+    color: #5e6b78; border-radius: 10px; font-size: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .empty .icon { font-size: 42px; margin-bottom: 14px; opacity: 0.35; }
+  footer {
+    margin-top: 50px; padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+    color: #9aa5b1; font-size: 12px; text-align: center; line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    body { padding: 24px 16px; }
+  }
+  @media print {
+    body { background: white; max-width: none; padding: 20px; font-size: 12px; }
+    .topic, .summary-grid .card, .empty { box-shadow: none; border: 1px solid #e5e7eb; }
+    .topic { page-break-inside: avoid; }
+  }
+  /* Barry RS 首页标识：48px 方块，蓝底 + 1px 白色内描边，点击回主站首页 */
+  .barry-rs-home { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+    width:48px; height:48px; flex:none; background:#1B34E8; color:#fff; text-decoration:none;
+    box-shadow:inset 0 0 0 1px #fff; line-height:1; border-radius:2px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .barry-rs-home:hover { box-shadow:inset 0 0 0 2px #fff; }
+  .barry-rs-home .brs-top { font-size:8px; font-weight:600; letter-spacing:0.12em; text-indent:0.12em; }
+  .barry-rs-home .brs-bot { font-size:18px; font-weight:800; letter-spacing:0.04em; margin-top:3px; }
+  header .barry-rs-home { margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="corner-meta">
+  <div class="brand">from BarryYJJ &nbsp;|&nbsp; 🌋 Token燃烧</div>
+  <div>v4.3 &nbsp;·&nbsp; 2026-11-29 01:30:38</div>
+  <div>仅供研究参考 &nbsp;·&nbsp; 不构成投资建议</div>
+</div>
+<header>
+  <a class="barry-rs-home" href="https://barryai.cn/" aria-label="返回 Barry RS 首页" title="返回 Barry RS 首页"><span class="brs-top" aria-hidden="true">BARRY</span><span class="brs-bot" aria-hidden="true">RS</span></a>
+  <div class="kicker">今天在涨什么</div>
+  <h1>2026-11-29 深夜 AI 简报</h1>
+  <div class="meta">
+    覆盖时段 <strong>2026-11-28 20:30</strong> &nbsp;→&nbsp; <strong>2026-11-29 01:30</strong>
+  </div>
+</header>
+
+<div class="summary-grid">
+  <div class="card">
+    <h3>本期数据</h3>
+    <div class="stat-row"><span class="label">扫描帖数</span><span class="value">11</span></div>
+    <div class="stat-row"><span class="label">AI 命中</span><span class="value hi">6 条</span></div>
+    <div class="stat-row"><span class="label">命中率</span><span class="value">54.5%</span></div>
+    <div class="stat-row"><span class="label">时间窗</span><span class="value">5 小时</span></div>
+
+  </div>
+  <div class="card">
+    <h3>今日热词 Top 8</h3>
+    <div class="hot-kw"><div class="hot-kw-chart"><div class="hot-kw-row"><span class="kw-name">算力</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">PCB</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">OpenAI</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">Agent</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">苹果</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">昇腾</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">GPU</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">胜宏</span><div class="bar-track"><div class="bar-fill" style="width:20%"></div></div><span class="kw-count">1</span></div></div></div>
+  </div>
+</div>
+
+<div class="tldr">
+  <h2>今日要点 <span class="tldr-hint">· 点击跳到原帖</span></h2>
+  <ul><li><a class="tldr-jump" href="#t-55521448552282244">中际旭创市值5个月回撤约65%，研报称跌幅已接近宁德时代两年调整幅度，算力股把新能源的漫长杀跌按了快进键</a></li><li><a class="tldr-jump" href="#t-22258441888542211">GPU租赁开始“冰火两重天”：SpaceX大型互联训练集群租价上涨、少于5,000张GPU的小集群降价，溢价押在集群协同能力上</a></li><li><a class="tldr-jump" href="#t-82258441888548422">国产算力从“等海外卡”转向“做国产适配”，昇腾960/970迭代、真武V900预计明年一季度量产，替代行情要靠产品兑现接棒</a></li><li><a class="tldr-jump" href="#t-82258441225548252">端侧AI等风也等芯：OpenAI音箱据报瞄准2027年一季度发布，瑞芯微、恒玄科技等迎产品周期，研报给出的明年行业平均估值已不足30倍</a></li><li><a class="tldr-jump" href="#t-22258441225545411">AI资本开支也开始踩刹车：美团王兴预计明年AI相关资本支出低于今年，“沾AI就扩军”的叙事多了一个反例</a></li></ul>
+</div>
+
+<div class="topics-section">
+  <h2>命中内容（按时间倒序）</h2>
+  <div class="topic" id="t-55521448552282244">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 11-28 23:49 · 👁 171</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">汇报1❗【天风电新】<mark>算力</mark>和新能...</div>
+  <div class="topic-content">汇报1❗【天风电新】<mark>算力</mark>和新能源对比，我们有哪些新的结论？-1128
+———————————
+新能源系<mark>算力</mark>这轮调整最近的可比产业趋势，此前我们的猜想系当前<mark>算力</mark>是否为22年某个阶段的新能源？
+
+但其实简单看龙头跌幅，已到24年初的新能源。
+1）	旭创：从6月的1.67万亿跌至目前6000亿，跌幅65%，耗时5个月
+
+2）	宁德：从21年12月1.6万亿跌至24年1月6300亿（最低点），跌幅60%，耗时2年
+
+复盘新能源，以宁德为例，从1.6万亿到6300亿，经历了杀估值（渗透率&amp;行业增速）、杀业绩预期（单位盈利）。
+✅【杀估值-行业降速】：21Q4宁德交易至1.6万亿，当时对22年业绩预期在250亿，估值65X，22年底跌至9000亿，主要系杀估值（回落至35X），对应行业增速从21年的翻倍+降至22年的50%+。
+
+✅【杀业绩-单位盈利】：
+23Q1短暂反弹到1.2万亿，23Q1-23Q3在1万亿上下震荡（储能第二增长曲线），后一路下跌至24年1月的6300亿（最低点）。
+
+核心系全面担心供需，彼时最差24年业绩预期350亿（以第二名亏到现金成本衡量宁德单位盈利从23年的单wh 1毛1降至24年的7分），最终宁德证明单位盈利稳定（1毛），24年底宁德涨回1.2万亿，对应次年估值约20X。
+
+<mark>算力</mark>VS新能源：
+1、	我们认为【当前<mark>算力</mark>股价跌幅处于23年底的新能源，同样经历了杀估值- 再杀业绩预期的过程（从龙头旭创明年利润预期600-1200亿横跳可见】。
+
+但是真实需求预期无法用新能源对比，新能源是渗透率概念，这中间22年储能续命。而<mark>算力</mark>需求典型杰弗斯悖论，当前的问题系coding外新需求没有蔚然成风，但不代表渗透率到头。
+
+2、	新能源23年跑出的是主题/新技术（复合集流体/钠电等，top1 系空间大、催化多的复合集流体），24年跑出的系单位盈利经过考验的蓝筹（宁德YTD+67%、比亚迪+45%，当时我们总结为新能源五虎）。
+
+3、	投资上，我们认为当前<mark>算力</mark>选票，需【采用23&amp;24年交织的策略，即<mark>AI</mark>大蓝筹和新技术两手抓】。
+✅<mark>AI</mark>蓝筹：<mark>AI</mark>纯度高的，大光/大<mark>PCB</mark>性价比最高，其中<mark>PCB</mark>优先标的【<mark>胜宏</mark>、沪电、深南】；A+B业务模式典型【顺络、中熔】，其他江海、铂科等。
+
+✅主题/新技术：空间最大机器人，重点看好【触觉+本体+具身端侧芯片】，新技术关注SOFC、载板、陶瓷基板等。
+———————————
+欢迎交流：孙潇雅/张童童</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">PCB</span><span class="kw-tag">算力</span><span class="kw-tag">胜宏</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521448552282244" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258441225548252">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 11-28 23:45 · 👁 169</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">端侧芯观点更新：看好产业周期与...</div>
+  <div class="topic-content">端侧芯观点更新：看好产业周期与公司产品周期共振
+
+复盘24年端侧SoC行情，24年Q1起补库带动业绩高增eps上修，24年下半年起出现密集行业催化抬升pe中枢。
+
+26年下半年开始，行业有望迎来密集催化，新产品即将迎来密集发布期。<mark>OpenAI</mark>宣布布局机器人、海外<mark>META</mark>/<mark>苹果</mark><mark>AI</mark>眼镜产品推出在即、<mark>Openai</mark>端侧硬件供应链接到订单（音箱26年底订单，27Q1发布，其他项目都在推进中）、<mark>字节</mark>新<mark>AI</mark>终端等事件强化端侧<mark>AI</mark>/物理<mark>AI</mark>叙事，MATA/<mark>OPENAI</mark>推出个人<mark>Agent</mark>，行业利好信息催化密集。
+
+27年国内SoC龙头厂商都有望进入产品周期，头部厂商均推出更高<mark>算力</mark>、更先进制程产品，有望与行业周期形成共振。经过2年消化估值后，行业明年平均估值不足30x，估值低位置低。
+
+我们持续看好国内SoC厂商的卡位及竞争优势，充分受益端侧落地带来的升级，叠加合理的估值以及位置，建议关注：瑞芯微、恒玄科技、乐鑫科技、晶晨股份、国科微、汇顶科技、泰凌微、炬芯科技、中科蓝讯、全志科技、星宸科技、富瀚微、安凯微等。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">OpenAI</span><span class="kw-tag">Agent</span><span class="kw-tag">Meta</span><span class="kw-tag">算力</span><span class="kw-tag">字节</span><span class="kw-tag">苹果</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258441225548252" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258441225545411">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 11-28 23:44 · 👁 168</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华西计算机|每日资讯（112...</div>
+  <div class="topic-content">【华西计算机|每日资讯（1128）】<mark>OpenAI</mark>反诉<mark>苹果</mark>窃取商业秘密
+
+【国内新闻】
+
+高德发布车生态<mark>Agent</mark>“意可”帮助汽车品牌诊断经营、制定营销方案
+
+（来源：TechWeb）
+
+儒意与<mark>腾讯</mark>推出影视AIGC工作流“元拍”
+
+（来源：钛媒体）
+
+美团王兴：预计明年<mark>AI</mark>相关的资本支出将低于今年
+
+（来源：钛媒体）
+
+【国际新闻】
+
+<mark>OpenAI</mark>反诉<mark>苹果</mark>窃取商业秘密
+
+（来源：36氪）
+
+欧盟推迟对特斯拉自动驾驶技术的审批讨论
+
+（来源：钛媒体）
+
+<mark>英伟达</mark>掏2.9亿美元，了结历时8年的挖矿显卡官司
+
+（来源：IT之家）
+
+免责声明：本信息仅供在新媒体背景下研究观点的及时交流。在任何情况下，本信息并不构成对任何人的投资建议。
+
+联系人：华西计算机刘泽晶(SACNO:S1120520020002)/张祺昌/王建会/王延森</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">OpenAI</span><span class="kw-tag">Agent</span><span class="kw-tag">英伟达</span><span class="kw-tag">腾讯</span><span class="kw-tag">苹果</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258441225545411" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258441882484581">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 11-28 22:38 · 👁 288</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">新材料观点-国产链为进攻先锋2...</div>
+  <div class="topic-content">新材料观点-国产链为进攻先锋20261128
+&lt;e type=&quot;hashtag&quot; hid=&quot;51425555844224&quot; title=&quot;%23%E8%81%9A%E7%84%A6%E5%9B%BD%E4%BA%A7%E9%93%BE%EF%BC%9A%23&quot; /&gt;  11月26日广东印发《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E7%AE%97%E5%8A%9B%E5%8F%91%E5%B1%95%E2%80%9C%E5%8D%81%E4%BA%94%E4%BA%94%E2%80%9D%E8%A7%84%E5%88%92&quot; title=&quot;%E7%AE%97%E5%8A%9B%E5%8F%91%E5%B1%95%E2%80%9C%E5%8D%81%E4%BA%94%E4%BA%94%E2%80%9D%E8%A7%84%E5%88%92&quot; style=&quot;book&quot; /&gt;》，<mark>算力</mark>中心优先用国产<mark>算力</mark>芯片，且到2030年，力争达到4000 EFlops；H自研<mark>HBM</mark>相关成果获国际顶会认证，且落地在<mark>昇腾</mark>950系列上，国内正式突破<mark>HBM</mark>海外垄断。#封装材料、电子气体、湿电子化学品、光刻胶材料、石英材料等。
+
+&lt;e type=&quot;hashtag&quot; hid=&quot;28452222144551&quot; title=&quot;%23%E6%B5%B7%E5%A4%96%E7%AE%97%E5%8A%9B%E9%93%BE%E6%9C%9B%E5%90%8C%E6%AD%A5%E5%8F%8D%E5%BC%B9%EF%BC%9A%23&quot; /&gt;  德克萨斯州在政治变动前解除<mark>数据中心</mark>许可冻结，开发商争相在1月政治重置前获得TCEQ批准。&lt;e type=&quot;hashtag&quot; hid=&quot;15124444811252&quot; title=&quot;%23%E7%94%B5%E5%AD%90%E5%B8%83%E3%80%81%E6%A0%91%E8%84%82%E3%80%81%E7%A1%85%E5%BE%AE%E7%B2%89%23&quot; /&gt;</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">数据中心</span><span class="kw-tag">HBM</span><span class="kw-tag">算力</span><span class="kw-tag">昇腾</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258441882484581" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258441888542211">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 11-28 20:30 · 👁 525</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">Elon Musk 刚刚确认，...</div>
+  <div class="topic-content">Elon Musk 刚刚确认，Google 有意向从 SpaceX 租用更多 SI <mark>算力</mark>；与此同时，SpaceX <mark>算力</mark>的平均单 <mark>GPU</mark> 租赁价格仍在上涨
+
+“我不确定谁会租得更多，但 Google 已表示有意向从我们这里租用更多<mark>算力</mark>”
+
+SI <mark>算力</mark>市场正朝着两个不同方向发展：
+
+• 为高带宽训练配置的大型互联 <mark>GPU</mark> 集群，租赁价格正在上涨，有时涨幅相当显著\
+• 规模较小、<mark>GPU</mark> 数量少于 5,000 张的集群，租赁价格正在下降\
+• SpaceX 的平均单 <mark>GPU</mark> 租赁价格正在上涨
+
+到 2026 年底，仅 Colossus 2 就将拥有约 120 万张 NVIDIA <mark>Blackwell</mark> <mark>GPU</mark>，其中约 110 万张为 <mark>GB300</mark>
+
+真正的溢价来自能够训练前沿 SI 模型的大规模、高度互联 <mark>GPU</mark> 集群，而这正是 Elon 正以前所未有的速度建设的基础设施
+
+SpaceX 正在部署规模庞大的训练集群，每个集群最多配备 22 万张 <mark>GB300</mark> <mark>GPU</mark>，并搭载 800 Gbps 网络接口
+
+将数十万张 <mark>GPU</mark> 构建成能够协同高效运行的统一计算系统并使其投入运行，与单纯购置 <mark>GPU</mark> 相比，是完全不同的工程挑战
+
+SpaceX 在这方面拥有巨大的竞争优势，因为它建成了全球规模最大的相干超级计算机
+
+随着 <mark>GPU</mark> 平均租赁价格持续上涨，SpaceX 正在迅速扩大其<mark>算力</mark>
+
+引用内容
+
+Elon Musk：用于高带宽训练、配置成大型连贯<mark>算力</mark>块的租赁价格正在上涨，有时涨幅相当显著；但少量<mark>算力</mark>（低于 \~5k GPUs）的价格正在下降。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Blackwell</span><span class="kw-tag">GB300</span><span class="kw-tag">GPU</span><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258441888542211" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258441888548422">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 11-28 20:30 · 👁 527</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>算力</mark>周思考
+
+⭕国产<mark>算力</mark>：
+📍...</div>
+  <div class="topic-content"><mark>算力</mark>周思考
+
+⭕国产<mark>算力</mark>：
+📍上周国产<mark>算力</mark>催化密集，核心仍在 BIS 合规这条主线上：海外高端<mark>算力</mark>卡基本进不来，产业叙事的重点已从 “等海外卡” 切换到 “做国产适配”，国产替代的必要性因此进一步强化。上游 Fab 的海外渠道仍不明朗，供应链自主可控已成国产链的核心看点。这当中尤其看好<mark>昇腾</mark>带领国产<mark>算力</mark>大反攻！
+📍需求端无需担忧：海外高端卡退出后留下的训练缺口真实存在。当前国内外<mark>算力</mark>芯片的互联与集群能力已不弱，差距主要落在高端产品的单卡<mark>算力</mark>上；而随着集群卡数上限打开、迭代效率提升，这一短板正快速收敛：国产卡按极限卡数铺开，一年可迭代 1 至 1.5 代，海外 B 卡集群则一年迭代 3 至 4 次。短期模型迭代确有扰动，但追赶方向明确、节奏在加快。
+📍往后看，960、970 陆续落地，若 970 单卡<mark>算力</mark>提升至 B 卡的八成左右，单卡瓶颈有望基本解除。真武 V900 预计明年一季度量产，依托其搭建的集群有望对标 950 集群水平，明年 Qwen 在该集群上的训练进展，是值得重点跟踪的变量。政策倒逼与产品迭代形成共振，国产<mark>算力</mark>正由 “可用” 走向 “好用”，向上拐点的清晰度正在提升。
+
+重点推荐：
+📈<mark>昇腾</mark>链：芯碁微装、杰华特、华丰科技、伟测科技、兴森科技
+📈阿里链：华勤技术、鸿富瀚、盛科通信、胜蓝股份
+📈Fab方向：<mark>中芯国际</mark>、华虹宏力
+
+⭕海外<mark>算力</mark>：
+📍尽管市场对于28年的资本开支仍有讨论，但结合1)A股产业链相关公司630以来跌幅显著超过美股<mark>AI</mark>链；2)基本面支撑27年坚实业绩，同时PE水平在历史低位；3）部分环节26Q4基本面有环比加速的趋势，4）以及当前市场情绪，我们判断下周反弹仍将强势。
+📍<mark>PCB</mark>方面，头部厂商<mark>GPU</mark>、CSP客户<mark>AI服务器</mark>板子，以及高速交换机板子正处上量阶段，业绩稳健增长。二梯队受益新切<mark>AI服务器</mark>订单、<mark>AI</mark>电源<mark>PCB</mark>订单、<mark>光模块</mark>MSAP订单及非<mark>AI</mark>板子涨价，股价弹性或将更强。
+📍光互联方面，模块厂27年出货预期无显著变动，整体业绩稳健，考虑Q3低基数，Q4环比增速强劲。光器件一方面受益Q4拉货业绩环增显著，且因为光互联在<mark>AI</mark>网络节点持续扩展、速率持续提升，封装形式持续优化趋势下通胀逻辑更强，股价弹性或将更强。
+
+重点推荐
+📈<mark>PCB</mark>/CCL：沪电股份、生益科技、深南电路、景旺电子、中富电路、威尔高等
+📈光互联：东山精密、长光华芯、腾景科技、致尚科技等
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI服务器</span><span class="kw-tag">中芯国际</span><span class="kw-tag">光模块</span><span class="kw-tag">PCB</span><span class="kw-tag">GPU</span><span class="kw-tag">算力</span><span class="kw-tag">昇腾</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258441888548422" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div>
+</div>
+
+</body>
+</html>
