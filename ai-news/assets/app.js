@@ -141,12 +141,10 @@
     $("console-stamp").textContent = "brief/" + current.id;
     $("stat-session").innerHTML = esc(current.session) +
       "<small>" + esc(SESSION_HINT[current.session] || "") + " 档</small>";
-    $("stat-published").innerHTML = esc(fmtDateTime(current.generated_at)) +
-      "<small>" + esc(current.date) + "</small>";
+    $("stat-published").innerHTML = esc(fmtDateTime(current.generated_at));
     $("stat-fresh").innerHTML = esc(fmtRelative(latest.generated_at)) +
       "<small>相对最新一期</small>";
-    $("stat-items").innerHTML = current.item_count +
-      "<small>本期条目</small>";
+    $("stat-items").innerHTML = String(current.item_count);
     $("stat-archive").innerHTML = data.brief_count +
       "<small>期 / " + data.item_count + " 条</small>";
 
