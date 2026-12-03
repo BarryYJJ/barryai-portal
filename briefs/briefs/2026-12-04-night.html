@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="scroll-behavior: smooth;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-04 深夜 AI 简报</title>
+<style>
+::selection { background: #d97757; color: #fff; }
+  /* Montserrat（拉丁变量字重 100–900，自托管，仅 latin 子集）；中文自然回落 PingFang SC */
+  @font-face {
+    font-family: "Montserrat";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../assets/fonts/montserrat-latin-variable.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Montserrat", "PingFang SC", -apple-system, BlinkMacSystemFont,
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    max-width: 880px; margin: 0 auto; padding: 40px 28px;
+    color: #1f2933; line-height: 1.7; background: #f7f8fa;
+    position: relative;
+  }
+  .corner-meta {
+    position: absolute;
+    top: 28px; right: 28px;
+    text-align: right;
+    font-size: 10.5px;
+    color: #9aa5b1;
+    line-height: 1.6;
+    letter-spacing: 0.2px;
+  }
+  .corner-meta .brand {
+    font-weight: 600;
+    color: #5e6b78;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .corner-meta { top: 14px; right: 12px; font-size: 9px; }
+    .corner-meta .brand { font-size: 9.5px; }
+  }
+  header {
+    border-bottom: 3px solid #1f6feb;
+    padding-bottom: 20px; margin-bottom: 28px;
+  }
+  header .kicker {
+    color: #1f6feb;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5e6b78;
+    letter-spacing: 1px;
+  }
+  .meta { color: #5e6b78; font-size: 14px; }
+  .meta strong { color: #1f6feb; font-weight: 600; }
+
+  .tldr {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border-left: 4px solid #1f6feb;
+    border-radius: 10px;
+    padding: 20px 26px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .tldr h2 {
+    margin: 0 0 12px; font-size: 13px;
+    color: #1e40af; text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 700;
+  }
+  .tldr ul {
+    margin: 0; padding-left: 20px;
+    font-size: 15px; color: #1f2933;
+    line-height: 1.75;
+  }
+  .tldr li { margin-bottom: 6px; }
+  .tldr li::marker { color: #1f6feb; }
+  .tldr-hint {
+    font-size: 11px; color: #5e6b78;
+    font-weight: 400; text-transform: none;
+    letter-spacing: 0; margin-left: 4px;
+  }
+  .tldr-jump {
+    color: inherit; text-decoration: none;
+    border-bottom: 1px dashed rgba(31, 111, 235, 0.35);
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .tldr-jump:hover {
+    color: #1f6feb;
+    border-bottom-color: #1f6feb;
+    border-bottom-style: solid;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #ffffff; border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h3 {
+    margin: 0 0 14px; font-size: 13px; color: #5e6b78;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 14px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: #5e6b78; }
+  .stat-row .value {
+    font-weight: 600; color: #1a1a1a; font-variant-numeric: tabular-nums;
+  }
+  .stat-row .value.hi { color: #1f6feb; }
+
+  .hot-kw { margin-top: 2px; }
+  .hot-kw-chart {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .hot-kw-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .hot-kw-row .kw-name {
+    color: #5e6b78; font-weight: 500;
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hot-kw-row .bar-track {
+    background: #fef3e2; border-radius: 4px;
+    height: 14px; overflow: hidden; position: relative;
+  }
+  .hot-kw-row .bar-fill {
+    background: linear-gradient(90deg, #fb923c, #ea580c);
+    height: 100%; border-radius: 4px;
+    min-width: 2px;
+  }
+  .hot-kw-row .kw-count {
+    color: #c2410c; font-weight: 700;
+    text-align: left; font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topics-section h2 {
+    margin: 8px 0 16px; font-size: 18px; color: #1a1a1a;
+    border-left: 3px solid #1f6feb; padding-left: 12px;
+  }
+  .topic {
+    background: white; padding: 22px 24px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 14px;
+    border-left: 4px solid #1f6feb;
+    scroll-margin-top: 20px;
+  }
+  .topic:target {
+    box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.25);
+    animation: t-flash 1.6s ease-out;
+  }
+  @keyframes t-flash {
+    0%   { background: #ebf3ff; }
+    100% { background: white; }
+  }
+  .topic-meta {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: #5e6b78; margin-bottom: 10px;
+  }
+  .topic-meta .author { font-weight: 600; color: #1a1a1a; }
+  .topic-meta .source {
+    color: #1f6feb; font-size: 12px;
+    background: #ebf3ff; padding: 2px 8px; border-radius: 4px;
+  }
+  .topic-title {
+    font-size: 17px; font-weight: 600; color: #1a1a1a;
+    margin: 6px 0 12px; line-height: 1.45;
+  }
+  .topic-content {
+    white-space: pre-wrap; word-wrap: break-word;
+    font-size: 15px; color: #2d3748;
+  }
+  .topic-content mark, .topic-title mark {
+    background: linear-gradient(transparent 55%, #fde68a 55%);
+    color: inherit; padding: 0 1px;
+    font-weight: 600;
+  }
+  .topic-foot {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed #e5e7eb;
+    display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .kw-tags { flex: 1; min-width: 0; }
+  .kw-tag {
+    display: inline-block; background: #fff4e5; color: #c2410c;
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; margin: 2px 4px 2px 0;
+    font-weight: 500;
+  }
+  .origin-link {
+    font-size: 12px; color: #1f6feb; text-decoration: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .origin-link:hover { text-decoration: underline; }
+  .empty {
+    background: white; padding: 70px 40px; text-align: center;
+    color: #5e6b78; border-radius: 10px; font-size: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .empty .icon { font-size: 42px; margin-bottom: 14px; opacity: 0.35; }
+  footer {
+    margin-top: 50px; padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+    color: #9aa5b1; font-size: 12px; text-align: center; line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    body { padding: 24px 16px; }
+  }
+  @media print {
+    body { background: white; max-width: none; padding: 20px; font-size: 12px; }
+    .topic, .summary-grid .card, .empty { box-shadow: none; border: 1px solid #e5e7eb; }
+    .topic { page-break-inside: avoid; }
+  }
+  /* Barry RS 首页标识：48px 方块，蓝底 + 1px 白色内描边，点击回主站首页 */
+  .barry-rs-home { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+    width:48px; height:48px; flex:none; background:#1B34E8; color:#fff; text-decoration:none;
+    box-shadow:inset 0 0 0 1px #fff; line-height:1; border-radius:2px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .barry-rs-home:hover { box-shadow:inset 0 0 0 2px #fff; }
+  .barry-rs-home .brs-top { font-size:8px; font-weight:600; letter-spacing:0.12em; text-indent:0.12em; }
+  .barry-rs-home .brs-bot { font-size:18px; font-weight:800; letter-spacing:0.04em; margin-top:3px; }
+  header .barry-rs-home { margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="corner-meta">
+  <div class="brand">from BarryYJJ &nbsp;|&nbsp; 🌋 Token燃烧</div>
+  <div>v4.3 &nbsp;·&nbsp; 2026-12-04 01:30:49</div>
+  <div>仅供研究参考 &nbsp;·&nbsp; 不构成投资建议</div>
+</div>
+<header>
+  <a class="barry-rs-home" href="https://barryai.cn/" aria-label="返回 Barry RS 首页" title="返回 Barry RS 首页"><span class="brs-top" aria-hidden="true">BARRY</span><span class="brs-bot" aria-hidden="true">RS</span></a>
+  <div class="kicker">今天在涨什么</div>
+  <h1>2026-12-04 深夜 AI 简报</h1>
+  <div class="meta">
+    覆盖时段 <strong>2026-12-03 20:30</strong> &nbsp;→&nbsp; <strong>2026-12-04 01:30</strong>
+  </div>
+</header>
+
+<div class="summary-grid">
+  <div class="card">
+    <h3>本期数据</h3>
+    <div class="stat-row"><span class="label">扫描帖数</span><span class="value">42</span></div>
+    <div class="stat-row"><span class="label">AI 命中</span><span class="value hi">28 条</span></div>
+    <div class="stat-row"><span class="label">命中率</span><span class="value">66.7%</span></div>
+    <div class="stat-row"><span class="label">时间窗</span><span class="value">5 小时</span></div>
+
+  </div>
+  <div class="card">
+    <h3>今日热词 Top 8</h3>
+    <div class="hot-kw"><div class="hot-kw-chart"><div class="hot-kw-row"><span class="kw-name">AI</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="kw-count">12</span></div><div class="hot-kw-row"><span class="kw-name">算力</span><div class="bar-track"><div class="bar-fill" style="width:75%"></div></div><span class="kw-count">9</span></div><div class="hot-kw-row"><span class="kw-name">Anthropic</span><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div><span class="kw-count">8</span></div><div class="hot-kw-row"><span class="kw-name">谷歌</span><div class="bar-track"><div class="bar-fill" style="width:50%"></div></div><span class="kw-count">6</span></div><div class="hot-kw-row"><span class="kw-name">OpenAI</span><div class="bar-track"><div class="bar-fill" style="width:42%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">英伟达</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">4</span></div><div class="hot-kw-row"><span class="kw-name">光模块</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">4</span></div><div class="hot-kw-row"><span class="kw-name">数据中心</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">4</span></div></div></div>
+  </div>
+</div>
+
+<div class="tldr">
+  <h2>今日要点 <span class="tldr-hint">· 点击跳到原帖</span></h2>
+  <ul><li><a class="tldr-jump" href="#t-82258418444525452">英伟达联手Cerebras、AWS推出Trainium3SR，Prefill与Decode分工干活，推理扩容进入“按工种买芯片”时代</a></li><li><a class="tldr-jump" href="#t-82258418412558252">国产算力开始算赢经济账：研报测算DeepSeek配华为Ascend950DT推理回本仅11.4个月，快于英伟达GB200NVL72的18.1个月</a></li><li><a class="tldr-jump" href="#t-82258418418111882">剑桥科技拟花15.2亿元买鼎芯20%股权，绑定2027年1亿标准当量激光器保供，光模块竞争先抢“上游粮仓”</a></li><li><a class="tldr-jump" href="#t-22258418418115181">AI催热密码升级，国民技术PQC安全芯片报价由传统约1美元抬至2美元起，“换锁生意”有望量价齐升</a></li><li><a class="tldr-jump" href="#t-22258418415151481">Meta Muse日活达543万、占Forter监测AI购物订单52%，个人Agent开始从“陪聊”走向“替你下单”</a></li><li><a class="tldr-jump" href="#t-22258418444528411">先导基电拿下9.72亿元SOFC金属连接体正式订单、履约至2027年底，AI供电故事开始拿订单说话</a></li></ul>
+</div>
+
+<div class="topics-section">
+  <h2>命中内容（按时间倒序）</h2>
+  <div class="topic" id="t-82258418412558252">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:55 · 👁 292</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">国芯训国模，持续看好<mark>腾讯</mark>系<mark>燧原</mark>...</div>
+  <div class="topic-content">国芯训国模，持续看好<mark>腾讯</mark>系<mark>燧原</mark>科技
+
+伯恩斯坦最新研究显示，<mark>DeepSeek</mark>与<mark>华为</mark>的软硬件协同优化已使<mark>华为</mark>Ascend950DT集群的推理回本周期缩短至11.4个月，快于<mark>英伟达</mark>GB200NVL72的18.1个月。
+
+国芯与国模的适配越来越好。DS=&gt;<mark>昇腾</mark>，<mark>腾讯</mark>=&gt;<mark>燧原</mark>。
+
+持续推荐供给端超预期，需求确定的<mark>燧原</mark>科技
+
+风险提示：<mark>AI</mark>技术发展不及预期。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">DeepSeek</span><span class="kw-tag">英伟达</span><span class="kw-tag">腾讯</span><span class="kw-tag">华为</span><span class="kw-tag">昇腾</span><span class="kw-tag">燧原</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258418412558252" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258418412558521">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:55 · 👁 276</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">华策影视<mark>AI</mark>布局更新：【建投A...</div>
+  <div class="topic-content">华策影视<mark>AI</mark>布局更新：【建投<mark>AI</mark>互联网】
+
+核心亮点：发布<mark>AI</mark>制作工具Stage1及27年<mark>AI</mark>片单
+
+1/Stage1工具平台覆盖从创意到内容产出全产业链。可沉淀角色、场景及视觉规范，供团队跨集复用。
+
+公司<mark>AI</mark>短剧《CrimsonPact》已在Stage1协同环境下完成制作。
+
+2/27年<mark>AI</mark>片单覆盖微短剧、中长剧和4部<mark>AI</mark>动画电影。
+
+四部<mark>AI</mark>动画电影与Neowow智灵新境合作；
+
+<mark>AI</mark>微短剧为《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E8%B5%84%E6%B2%BB%E9%80%9A%E9%89%B4&quot; title=&quot;%E8%B5%84%E6%B2%BB%E9%80%9A%E9%89%B4&quot; style=&quot;book&quot; /&gt;》
+
+建投<mark>AI</mark>互联网杨艾莉/杨晓玮/马晓婷</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258418412558521" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481481888884">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:54 · 👁 279</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【国盛中小盘】12月3日硬科技...</div>
+  <div class="topic-content">【国盛中小盘】12月3日硬科技日报跟踪
+
+【硬科技—行业新闻】上海市人民政府办公厅表示，在芯片设计制造、创新药研发、通用<mark>人工智能</mark>等产业链核心环节，开展专利挖掘、全球布局与侵权风险预警。
+
+【硬科技—公司新闻】马斯克Terafab晶圆厂拟向阿斯麦订购400亿美元EUV光刻机设备。
+
+【硬科技—公司新闻】奥尼电子表示，公司持续搭建双轨<mark>算力</mark>供应链体系，已获得<mark>华为</mark><mark>昇腾</mark>APN资质。
+
+【硬科技—公司新闻】亚马逊已同蓝色起源签署协议，订购120次“新格伦”火箭发射服务，旨在从2029年起将亚马逊超5000颗宽带互联网卫星送入轨道。
+
+【硬科技—公司公告】数据港公告称，拟定增募资不超25.08亿元投向智算中心等项目。
+
+【硬科技—公司公告】先导基电公告称，子公司签署9.72亿元SOFC金属连接体采购订单。
+
+【硬科技—公司公告】永鼎股份公告称，拟15.2亿元转让苏州鼎芯20%股权，预计将增加本年度净利润约33亿元。
+
+【硬科技—公司公告】翱捷科技公告称，拟4亿元至8亿元回购公司股份。
+
+【硬科技—公司公告】剑桥科技公告称，公司拟使用自筹资金及H股配售募集资金合计15.2亿元，受让永鼎股份所持苏州鼎芯20%股权，增强高速<mark>光模块</mark>上游供应链保障能力。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span><span class="kw-tag">光模块</span><span class="kw-tag">算力</span><span class="kw-tag">华为</span><span class="kw-tag">昇腾</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481481888884" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258418418111182">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:54 · 👁 296</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">在输出速度是100TPS的情况...</div>
+  <div class="topic-content">在输出速度是100TPS的情况下，在<mark>华为</mark>950DT上部署的M4的吞吐比<mark>英伟达</mark>最先进的<mark>GB300</mark>上部署的<mark>Kimi</mark>-K3.1大 3倍（相关测试数据援引于SemiAnalysis）。而950DT的<mark>HBM</mark>容量和<mark>算力</mark>分别只有<mark>GB300</mark>的50%和13%。这种模型架构带来的吞吐优势使得我们可以大规模低成本的推进强化学习的后训练。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">GB300</span><span class="kw-tag">Kimi</span><span class="kw-tag">英伟达</span><span class="kw-tag">HBM</span><span class="kw-tag">算力</span><span class="kw-tag">华为</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258418418111182" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258418418111882">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:53 · 👁 290</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【天风通信】剑桥科技：拟受让鼎...</div>
+  <div class="topic-content">【天风通信】剑桥科技：拟受让鼎芯20%股权，强化上游光芯片保供能力
+
+公司公告，拟以15.2亿元购买永鼎股份持有的苏州鼎芯20%股权。本次交易设业绩对赌，#若鼎芯27年营收未超过12亿元，或鼎芯未能按照协议优先保供公司需求（#承诺2027年向公司供应的各类CWDFB激光器产品总量为1亿标准当量），公司无需支付第三期转让款2.2亿元（本次交易分三期支付）。交易完成后，公司持股鼎芯比例达到20.55%。
+
+苏州鼎芯是国内技术能力完整、高端品类覆盖全面的高端光芯片IDM厂商，深入布局DFB/EML 赛道，#核心产品获多家全球前十大<mark>光模块</mark>厂商的认证，70mW/100mW CW-DFB 已大规模量产，100G EML、56G EML+SOA 等已获得多家客户验证，具备批量发货能力。截止26年8月底，公司营收4881万元，净利润1599万元，净利率为33%。
+
+公司持续强化供应链体系建设。本次交易是公司&lt;e type=&quot;hashtag&quot; hid=&quot;48245281411548&quot; title=&quot;%23%E7%BB%A7%E6%8A%95%E8%B5%84%E5%8D%97%E4%BA%AC%E9%95%AD%E8%8A%AF%23&quot; /&gt;  后，在上游激光器领域又一大战略布局，未来将形成多元化、规模化、长期稳定的供应保障体系，降低关键芯片供应波动对公司业务发展的影响，为公司持续扩大生产规模、加快技术产品迭代、提升成本竞争力及拓展全球市场奠定坚实基础。
+
+天风通信团队</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">光模块</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258418418111882" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481481888284">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:53 · 👁 283</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【国金非银】江苏金租信息跟踪笔...</div>
+  <div class="topic-content">【国金非银】江苏金租信息跟踪笔记
+
+息差：1）三季度息差走阔，主要是负债成本下行超预期，资产端公司努力维持原有盈利水平；长期看，租赁与银行息差收窄是必然趋势。2）小微区域业务的平均定价在7%至8%，高于其他条线。3）稳定息差有三个路径：一是做轻资产运营，赚取服务费和管理费；二是在西藏、新疆矿用设备等高门槛细分行业提高渗透率，争取定价权；三是跨境出海。
+
+规模：1）今年全年投放预计超千亿，在资产规模千亿以上的16家金租公司中，公司资产周转速度最快，投放压力来自基数抬升、小微占比提高、大项目提前结束，应对手段包括试点经营性租赁。2）江苏省内资产占比约30%，其余主要在东部沿海，偏远地区集中于风电等能源项目。新疆为今年新增布局点，对应约3万亿元基建需求与东部纺织产业西迁，工程机械、纺织等产业团队逐步开展业务。3）船舶存量约100亿元、年投放50至60亿元，位于行业9-10位；价格竞争激烈，主要作用是培养国际业务能力、维持资产体量。<mark>算力</mark>租赁方面年投放个把亿元，主要是租赁物保值性弱、回报不确定。
+
+出海：1）已落地工程机械泰国、重卡秘鲁、光伏风电香港及澳洲、纺织蒙古国。2）节奏为三步、每一步约耗时3至5年，先以熟悉的厂商/客户做内保外贷，锁定境内主体控制风险；再选文化、法律等相近地区做聚集落地；第三步才考虑与境外机构合作设业务主体。
+
+关税的影响：内部统计苏州小微企业中仅一家出口占比较高；业务端仅工业装备部分涉及出口，直接影响有限，但需关注其对宏观复苏与设备更新需求的间接抑制。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481481888284" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548218218115148">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:53 · 👁 303</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">📜《<mark>AI</mark> 与密码学：加密货币就...</div>
+  <div class="topic-content">📜《<mark>AI</mark> 与密码学：加密货币就此终结，还是迎来机遇？》
+
+⏱️过去 48 小时，加密货币遭遇自诞生以来最严峻的基本面考验之一，市值蒸发 2000 亿美元。但市场的这些担忧是否真的站得住脚？下文将完整拆解事件全貌、发生了哪些变化，以及后续前景。建议收藏本文，作为后续参考。
+💡正式分析之前，我们先用通俗语言讲清：为什么 <mark>AI</mark> 技术的进步会和加密货币市场息息相关。
+🔐加密货币建立在复杂数学难题之上：计算机可以轻松验证结果，但反向求解却极其困难。正是这套机制，保证只有你本人可以动用比特币资产，其他人无权访问、花费你的比特币。
+📌多年以来，行业最大的风险隐患是：量子计算机<mark>算力</mark>一旦足够强大，就有能力破解这些看似无解的数学难题，这也是近期加密安全风波的源头。
+⚠️而近期 <mark>AI</mark> 领域的进展表明，或许还存在另一条破解路径。注意，这里只是 “存在可能性”。这也引发市场恐慌：加密行业原本预留的风险应对时间，可能被大幅缩短。
+✨自 2022 年 11 月起，我们长期看好 <mark>AI</mark>，将其称作人类历史上最伟大的技术革命。如今我们又看到这一技术的颠覆性影响，而这次冲击的对象，本身就是依托技术变革诞生的加密资产。
+📅过去 48 小时事件时间线
+🔎理解当下市场，需要还原事件时序。以下是最近 48 小时关键事件。要注意：过去约 12 小时驱动币价下跌的很多信息，并不是全新事实，很大程度上是市场情绪主导。
+🪙比特币相关事件｜2026 年 12 月 2 日‑12 月 3 日
+🕒大约 24 小时前，也就是 12 月 2 日，美国国家安全局（NSA）公开呼吁立即加速向后量子密码（PQC）迁移，导火索是美国多家 <mark>AI</mark> 公司已经向美国政府私下披露了相关新发现。
+📢紧随其后，NSA、国家网络总监办公室（ONCD）、网络安全和基础设施安全局（CISA）发布联合声明：新一代 <mark>AI</mark> 模型已经展现出求解部分高难度、此前无解数学问题的能力。
+😰此后，一众科技公司、亿万富豪、<mark>AI</mark> 行业领军人物接连发布公告与表态，进一步催生恐慌情绪，带动加密资产下跌。
+📉事态演变至此，比特币价格自 2024 年 8 月以来首次跌破 52000 美元。
+🤔真正发生了哪些基本面变化？
+💥在恐慌、踩踏、情绪剧烈波动的市场环境下，投资者必须跳出来思考一个核心问题：到底什么基本面发生了实质性改变？ 在当下市场，这是一种关乎投资存亡的思考方式。
+🫨现实情况是：市场试图对一项风险进行定价，但连风险本身的底层细节都尚不明确，这也是加密市场反应如此激烈的部分原因。
+🔑这份联合声明中有一段非常关键，但被市场大部分人忽略的表述。
+🇺🇸美国政府 12 月 2 日联合声明原文核心：
+在与各家 <mark>AI</mark> 公司共同评估后，美国政府认为，本次最新技术进展并不会对现有加密体系构成即时、大范围的威胁。
+📝在我们看来，市场正在试图给一项几乎无法量化的风险进行估值。除此之外，美国政府至今并未披露：具体哪些加密算法受到影响、新发现的技术漏洞本质是什么，破解这些加密到底需要多大<mark>算力</mark>。
+📚关于量子计算对加密市场的影响，讨论早已不是新鲜话题，只是如今获得了空前的关注度。
+📊加密恐惧与贪婪指数跌至2025 年 4 月以来的最低点。
+❓回到问题本身：真正发生改变的是什么？
+✅答案是：市场对加密技术的风险感知发生了变化。这种感知变化真实存在，但并非意味着我们完全束手无策。
+⚖️这件事不是非黑即白，我们并不认为 “加密时代就此落幕”，但情绪的力量足以搅动整个市场。
+🔧想要攻破比特币，需要什么条件？
+🔬<mark>谷歌</mark>的研究测算：想要破解比特币使用的加密算法，大约需要 1200‑1450 个逻辑量子比特。
+🧪作为参照：具备这种<mark>算力</mark>水平的量子计算机，目前还没有任何公开项目实现。
+⏳能够攻破比特币加密体系的量子计算机，一直是加密行业长期关注的远期风险。而现在的变化是：这个 “远期”，距离我们变得更近了。
+❗本周美国政府公告最值得警惕的一点：<mark>AI</mark> 的技术进步，或许可以让研究人员绕开一部分量子<mark>算力</mark>硬性门槛。
+也就是说，加密行业不能再单纯依靠对量子计算机发展节奏的预测，来规划基础设施升级的时间窗口。
+🗣️约 7 小时前，埃隆・马斯克对此表态：比特币 “目前来看” 是安全的。
+而市场现在纠结定价的，恰恰就是这句话里 “目前来看” 背后蕴藏的不确定性。
+🎢和当下所有市场下跌一样，恐慌情绪形成多米诺骨牌效应，席卷整个加密赛道。
+💡我们的观点：比特币并未死亡，但必须开展升级工作
+🔥过去 48 小时，大量声音宣称 “比特币时代终结”，但我们不认同该判断。得出这个结论，相当于预设一个前提：<mark>AI</mark> 和量子计算会在比特币开发者拿出解决方案之前，就彻底废掉比特币现有加密机制。
+而市场很大程度上忽略了后半部分可能性。
+📜多年来比特币开发者已经在讨论网络潜在升级方案，其中 BIP‑360 提案，就为提升比特币抗量子攻击能力打下基础，该提案于 2024 年 12 月正式获得 BIP 编号。
+🔒同时，并非所有比特币持仓面对攻击的脆弱程度都一致：公钥尚未上链暴露的地址，远比公钥已经公开的地址更难被攻破。
+⚠️当然，只要有任何比特币资产被攻破，都将是灾难性事件，但就现阶段而言，该结果并非必然，甚至发生概率并不高。
+🛠️比特币存在可行的解决路径。但比特币的去中心化特性，既是它过去最大优势，也意味着对网络实施重大修改，流程复杂、周期漫长。
+🚀受本次事件催化，加密行业其他领域已经开始行动。
+📋Solana 后量子密码路线图｜2026‑12‑03
+Solana 基金会宣布，开发者的目标时间为 2027 年 3 月 31 日，届时用户将可以使用后量子密码保护链上资产。很多基础技术工作，在本周美国政府公告发布之前就已经完成。
+✅2026 年 10 月，Solana 已经完成原型网络测试，基于后量子签名实现 18500TPS 的处理能力。
+🔮我们认为，未来几周，其他主流公链发布同类升级公告，将成为加密市场重要催化。
+📈过去，加密资产估值逻辑主要围绕采用率、稀缺性、去中心化程度、交易速度。展望 2027 年，加密货币能否适配 <mark>AI</mark> 与量子计算带来的技术变革，会成为至关重要的评判维度。
+🌊波动之中，全市场孕育新机会
+⚠️即便未来 12 个月比特币加密体系被攻破的风险相对较低，但市场对于 5‑10 年维度的风险不确定性大幅抬升。这种格局，也利好市场另一部分资产。
+👀看看今早黄金与比特币的走势分化。
+🥇过去四年我们持续看多 <mark>AI</mark>，但同时我们认为：<mark>AI</mark> 技术飞速迭代，也会提升人们对不受技术变革影响资产的配置需求。黄金就是典型代表。无论下一代 <mark>AI</mark> 模型能够求解怎样的数学难题，实物黄金的底层属性不会发生任何改变。
+💎在我们看来，当下市场两极分化的情绪，是难得的投资窗口。
+⚠️同时也要注意杠杆的放大作用：市场情绪切换带来的爆仓规模居高不下，一个普通周三晚间就出现加密史上前 20 大爆仓事件。
+💸当下全市场充斥杠杆，进一步放大资产短期涨跌，这本身就是一大风险，也有不少交易者在利用这种剧烈波动获利。
+🔔未来数天、数周，我们会持续跟进更新事件分析。
+🤝我们的看法：<mark>AI</mark> 既是问题来源，也是解决方案
+💡本次加密市场大跌有一个很有意思的现象：市场正在定价 <mark>AI</mark> 发现现有加密漏洞带来的风险，却几乎没有给 “<mark>AI</mark> 同样可以用来研发修复方案” 计入价值。
+🔄问题本身，也可以成为解法。
+🧠如果 <mark>AI</mark> 可以把耗费数年的数学研究压缩到短短数月，那凭什么认为，研发、测试新一代加密系统的效率，不会同样被 <mark>AI</mark> 加速？
+📌还有一点值得注意：即便经历 <mark>AI</mark> 公司披露的新发现，NSA 推荐使用的后量子密码算法清单，并未发生改动。当然这不代表这些算法可以永久安全，但并不意味着现代密码学体系需要全部推倒重建。
+🚫我们应当谨慎看待这样一种逻辑：一项技术创新，就直接宣告另一个依托技术创新诞生的资产走向灭亡。
+🔮总结：接下来会发生什么？
+❔回到最初的问题：<mark>AI</mark> 的进步，是否意味着加密货币走向落幕的开端？
+✅我们的答案：不会。
+📊加密资产的基本面预期确实已经发生改变，但市场当前交易的悲观程度，已经超过公开信息所能支撑的最坏情景。
+⚖️决定加密市场后续走向有两大变量：一是 <mark>AI</mark> 与量子计算的迭代速度；二是加密行业完成技术适配升级的速度。目前市场几乎只聚焦前者。
+😨恐慌情绪大概率还会延续，但尘埃落定之后，优秀投资者会把握住这次情绪错配带来的机会。
+🌏与此同时，这次技术冲击，也会持续给其他资产带来机会。市场永远存在局部牛市。
+🚀我们同样继续高度看好 <mark>AI</mark> 革命本身。本周 <mark>AI</mark> 公司向美国政府披露的技术发现，恰恰说明：相比市场 2027 年初的普遍预期，<mark>AI</mark> 创新的推进速度还要更强。
+📈长期来看，资产持有者终将受益。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">算力</span><span class="kw-tag">谷歌</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548218218115148" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548218218115828">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:53 · 👁 295</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【联讯仪器】点评：新设合肥子公...</div>
+  <div class="topic-content">【联讯仪器】点评：新设合肥子公司，持续深化光电存算一体化<mark>AI</mark>测试平台布局【东吴机械】
+
+#公司致力于成为覆盖光通信、电互连、存储及<mark>算力</mark>芯片测试的<mark>AI</mark>测试设备解决方案供应商。
+
+1、事件：成立合肥全资子公司，进一步完善光电测试业务布局。 12月3日，据企查查，合肥联讯仪器有限公司近日成立，注册资本2000万元，由联讯仪器间接全资持股，经营范围涵盖光学仪器、光通信设备、半导体器件专用设备制造及光电子器件销售等。
+
+2、半导体测试：聚焦高端存储FT测试，打开国产替代空间。 公司高速存储测试机对标爱德万高端机型T5801，海外设备单价约1000万美元，目前高端存储测试设备全球供不应求。公司自研<mark>ASIC</mark>、PE芯片已成功流片，通过头部DRAM客户工程验证，持续推进整机验证，整机单价约5000—6000万元；研发型Mini Tester已取得订单，有望率先放量；<mark>HBM</mark> Die Handler同步推进客户验证。此外，公司积极布局SoC测试机，进一步打开<mark>算力</mark>芯片测试国产替代空间。
+
+3、光通信测试：1.6T放量、光芯片测试需求增长、<mark>CPO</mark>突破。 ①高速<mark>光模块</mark>：1.6T已成为增长主力，2.4T产品推进客户验证，受益全球<mark>光模块</mark>升级扩产。②光芯片测试：激光器KGD测试设备、CoC老化测试设备预计2027年需求加速释放。③<mark>CPO</mark>：重点布局Insertion 1（<mark>硅光</mark>晶圆测试）、Insertion 3（光引擎裸芯片分选测试）等环节，其中Insertion 3已实现出货。
+
+4、盈利预测： 我们预计公司2026、2027年归母净利润分别为30-35亿元、50-60亿元，对应PE分别约34-40倍、20-24倍，底部重点推荐，买入评级。
+
+【东吴机械】周尔双/李文意/谈沂鑫/柴悦茹</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">ASIC</span><span class="kw-tag">光模块</span><span class="kw-tag">CPO</span><span class="kw-tag">HBM</span><span class="kw-tag">算力</span><span class="kw-tag">硅光</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548218218115828" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548218218115448">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:52 · 👁 302</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🚀【开源中小盘】量子科技系列研...</div>
+  <div class="topic-content">🚀【开源中小盘】量子科技系列研究（十二）：重视&lt;e type=&quot;hashtag&quot; hid=&quot;48245281411418&quot; title=&quot;%23%E4%BB%8E%E9%87%8F%E5%AD%90%E5%AE%89%E5%85%A8%E5%88%B0%E6%95%B4%E4%B8%AA%E9%87%8F%E5%AD%90%E6%9D%BF%E5%9D%97%E7%9A%84%E5%A4%96%E6%BA%A2%23&quot; /&gt; [太阳]#抗量子加密（PQC）与量子保密通信（QKD）同属于量子安全的主要解决方案。#PQC 指在量子计算机时代仍能保持安全的新型密码学技术，旨在#设计和实现能够在面对量子计算机攻击时仍然有效的加密算法 。这些算法通常基于数学问题，而这些问题在经典计算机和量子计算机上都难以解决，从而确保了在量子计算机普及后的数据安全性。&lt;e type=&quot;hashtag&quot; hid=&quot;88452481511512&quot; title=&quot;%23QKD%23&quot; /&gt;  则是一种通信双方通过传输量子态来建立密钥的协议，其目的是使通信双方获得一串只有他们两个知道的由经典随机比特构成但用量子方式建立的量子密钥，其&lt;e type=&quot;hashtag&quot; hid=&quot;51425418288284&quot; title=&quot;%23%E5%9C%A8%E7%90%86%E8%AE%BA%E5%8D%8F%E8%AE%AE%E5%B1%82%E9%9D%A2%E5%85%B7%E5%A4%87%E4%BF%A1%E6%81%AF%E8%AE%BA%E5%AE%89%E5%85%A8%E6%80%A7%23&quot; /&gt;  。
+
+[太阳]&lt;e type=&quot;hashtag&quot; hid=&quot;28452481511511&quot; title=&quot;%23%E7%BE%8E%E5%9B%BD%E7%A7%91%E6%8A%80%E5%B7%A8%E5%A4%B4%E9%9B%86%E4%BD%93%E5%91%BC%E5%90%81%E5%90%91PQC%E8%BF%81%E7%A7%BB%23&quot; /&gt;  。12月3日，亚马逊、<mark>苹果</mark>、<mark>谷歌</mark>、<mark>微软</mark>、<mark>OpenAI</mark>、<mark>Anthropic</mark>、Cloudflare、甲骨文八家科技巨头联合支持美国政府指导意见，&lt;e type=&quot;hashtag&quot; hid=&quot;15124158288522&quot; title=&quot;%23%E6%95%A6%E4%BF%83%E5%85%A8%E7%90%83%E6%9C%BA%E6%9E%84%E5%8A%A0%E5%BF%AB%E5%90%91NIST%23&quot; /&gt;  PQC标准迁移 。此外，<mark>Anthropic</mark>近日公布论文，提出一个#针对结构化格（主流PQC的数学基础之一）的准多项式时间量子算法 ，但该算法运行成本过高，不会对当前的实际安全系统产生影响。同时，<mark>Anthropic</mark>公布的其他论文聚焦于&lt;e type=&quot;hashtag&quot; hid=&quot;48245281411848&quot; title=&quot;%23%E9%9D%9E%E7%BB%93%E6%9E%84%E5%8C%96%E6%A0%BC%23&quot; /&gt;  ，并&lt;e type=&quot;hashtag&quot; hid=&quot;88452481511852&quot; title=&quot;%23%E5%A2%9E%E5%BC%BA%E4%BA%86%E5%AF%B9%E5%85%B6%E5%AE%89%E5%85%A8%E6%80%A7%E7%9A%84%E4%BF%A1%E5%BF%83%23&quot; /&gt;  。多重因素叠加，#凸显了向PQC过渡迁移及PQC技术升级迭代的重要性 。
+
+[太阳]&lt;e type=&quot;hashtag&quot; hid=&quot;28452481511881&quot; title=&quot;%23%E5%B8%82%E5%9C%BA%E5%85%B3%E6%B3%A8%E5%BA%A6%E6%88%96%E5%8F%91%E7%94%9F%E5%A4%96%E6%BA%A2%23&quot; /&gt;  ，应重视量子板块年底行情。12月3日，工业和信息化部量子信息标准化技术委员会发布通知，任命4个工作组（基础共性、量子通信、量子计算、量子精密测量）的组长、副组长，任期为五年，旨在进一步推进量子信息领域标准化工作。我们认为，在政策利好下，市场对PQC的关注#可能会外溢至与PQC互为“矛与盾”的量子计算及其他量子板块 ，&lt;e type=&quot;hashtag&quot; hid=&quot;15124158288542&quot; title=&quot;%23%E5%B9%B4%E5%BA%95%E9%87%8F%E5%AD%90%E7%A7%91%E6%8A%80%E8%A1%8C%E6%83%85%E5%80%BC%E5%BE%97%E9%87%8D%E8%A7%86%23&quot; /&gt;  。
+
+[太阳]受益标的：
+&lt;e type=&quot;hashtag&quot; hid=&quot;48245245512418&quot; title=&quot;%23%E5%9B%BD%E7%9B%BE%E9%87%8F%E5%AD%90%23&quot; /&gt;  ：A股&lt;e type=&quot;hashtag&quot; hid=&quot;48245281411858&quot; title=&quot;%23%E9%87%8F%E5%AD%90%E5%AE%89%E5%85%A8%E9%80%9A%E4%BF%A1%E9%BE%99%E5%A4%B4%23&quot; /&gt;  与超导量子计算机核心零部件供应商；
+&lt;e type=&quot;hashtag&quot; hid=&quot;88211254458582&quot; title=&quot;%23%E9%A2%91%E5%87%86%E6%BF%80%E5%85%89%23&quot; /&gt;  ：中性原子/离子阱量子计算与量子精密测量用激光器供应商，&lt;e type=&quot;hashtag&quot; hid=&quot;51425425584254&quot; title=&quot;%23A%E8%82%A1%E9%87%8F%E5%AD%90%E7%A7%91%E6%8A%80%E6%A0%B8%E5%BF%83%E9%93%B2%E5%AD%90%E8%82%A1%23&quot; /&gt;  ；
+&lt;e type=&quot;hashtag&quot; hid=&quot;15124124481282&quot; title=&quot;%23%E5%9B%BD%E4%BB%AA%E5%85%AC%E5%8F%B8-U%23&quot; /&gt;  ：A股量子精密测量龙头与离子阱量子计算整机供应商；
+&lt;e type=&quot;hashtag&quot; hid=&quot;88452452214512&quot; title=&quot;%23%E6%99%AE%E6%BA%90%E7%B2%BE%E7%94%B5%23&quot; /&gt;  、&lt;e type=&quot;hashtag&quot; hid=&quot;51425425584284&quot; title=&quot;%23%2AST%E7%A6%BE%E4%BF%A1%23&quot; /&gt;  ：超导量子计算机核心零部件供应商。
+
+☎欢迎联系：开源中小盘 周佳/郑维汉</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">谷歌</span><span class="kw-tag">微软</span><span class="kw-tag">苹果</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548218218115448" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258418418115181">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 23:52 · 👁 296</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【西南电子—国民技术】PQC ...</div>
+  <div class="topic-content">【西南电子—国民技术】PQC 核心受益原厂，硬件锁芯卡位稀缺
+
+[红包]核心事件：近期 <mark>Anthropic</mark> 格密码理论论文叠加美国三部门声明、八家科技巨头联合表态，市场对后量子密码（PQC）迁移提速的预期升温。
+
+1️⃣公司已将 PQC 能力内置至硬件芯片。公司深耕商密领域二十余年，具备全系列国密资质，2010 年代初即启动 PQC 技术积累；今年 11 月慕尼黑电子展发布金融级 PQC 支持方案，现有安全芯片与 MCU 产品已内置标准 PQC 算法，可配合客户规划分阶段启用。
+
+2️⃣量价弹性具备基础。PQC 密钥更长，对存储、主频要求提升，根据公司交流信息，传统安全芯片单价约 1 美元，PQC 同型产品定价 2 美元起，<mark>服务器</mark>/加密机配套高<mark>算力</mark>产品 3–5 美元。国内安全芯片原厂数量较少，公司同时覆盖金融、工控、车规及通用 MCU 场景，海外厂商受自主可控与商密标准约束，准入壁垒较高。
+
+3️⃣应用空间广阔。PQC 面向政务、金融、通信、云服务、能源、工业、汽车、IoT 等全场景基础设施升级，<mark>AI</mark> <mark>服务器</mark> TPM、机器人、<mark>光模块</mark>等终端的身份认证与通信加密均有硬件安全需求。国内新一代商用密码算法正处于公开评议阶段，2030 年前迁移方向明确。
+
+[红包]公司是少数起家安全芯片的 半导体设计原厂，同时受益半导体景气周期和PQC更新机会，当前卡位较为稀缺，建议重点关注！
+
+风险提示：论文影响难以预期、国内标准时间表不确定性</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">光模块</span><span class="kw-tag">服务器</span><span class="kw-tag">算力</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258418418115181" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481482811244">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:55 · 👁 533</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">众议院外交事务委员会主席布莱恩...</div>
+  <div class="topic-content">众议院外交事务委员会主席布莱恩·马斯特告诉 Axios， <mark>英伟达</mark>丑闻的规模和深度远超首席执行官黄仁勋的婚外情，而且还牵涉到特朗普政府。美股量子公司梳理</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">英伟达</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481482811244" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258418415151481">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:55 · 👁 522</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【国泰海通海外科技】个人age...</div>
+  <div class="topic-content">【国泰海通海外科技】个人<mark>agent</mark>最新数据及变化
+
+&lt;e type=&quot;hashtag&quot; hid=&quot;15418221885852&quot; title=&quot;%23Meta%23&quot; /&gt;  Muse：日活突出、下载曲线加速，亚马逊或解封
+-据Sensor Tower，截至11月28日，Muse全球日活543万；累计下载量2908万（前1000万次下载花费约37天，接下来的1000万次下载仅用约29天），11月19日单日下载量达到历史峰值60万次；美国市场次日、7日、14日、30日留存率分别为74%、36%、28%、21%。
+-支付风控机构Forter统计显示，截至11月26日的近7天内，在其监测的全球商户<mark>AI</mark> <mark>Agent</mark>购物订单中，Muse一家便拿下52%的份额；近90天内，Muse平均客单价达222美元。
+-11月25日，据《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3DFortune&quot; title=&quot;Fortune&quot; style=&quot;book&quot; /&gt;》报道，亚马逊与<mark>Meta</mark>已就解除Muse封锁展开多轮谈判，最终协议甚至需要双方CEO拍板。
+
+&lt;e type=&quot;hashtag&quot; hid=&quot;48522111222888&quot; title=&quot;%23OpenAI%23&quot; /&gt;  Dots：扩大开放范围，推出新功能
+-扩大开放范围：此前仅面向部分商业计划用户及Pro订阅用户，现向Plus（20美元/月）订阅用户及所有企业客户开放；同时将可用范围扩展到欧洲经济区、英国和瑞士
+-即将上线多项新功能：上线活动视图，支持实时监控进行中的任务并随时终止任一任务；可调用1Password等密码管理器中保存的凭据代用户登录网站；美国<mark>ChatGPT</mark> Plus用户可通过<mark>ChatGPT</mark>钱包完成购物支付。
+-目前<mark>ChatGPT</mark>每周活跃用户数已达12亿，付费订阅用户数超过1亿。
+
+&lt;e type=&quot;hashtag&quot; hid=&quot;15411888111552&quot; title=&quot;%23Anthropic%23&quot; /&gt;  <mark>Claude</mark> Duet：面向工作场景设计
+-面向小型企业和专业人士，公司称由于主要面向职场设计，在处理购票等个人事务方面“表现稍显逊色”。
+-研究预览阶段，需候补邀请。面向Pro（20美元/月）、Max（100美元/月）、Ultra（200美元/月）订阅用户，基于Opus 5.5，配备独立云虚拟机，接入<mark>Claude</mark> Marketplace超6000个连接器。
+-11月25日由美国扩张至印度、印尼、巴西、日本，合计五国。
+
+#国内对比：独立App与生态内嵌路线分化，未全量开放
+-<mark>腾讯</mark>：微信小微DAU 3,000万，触点扩至30多个，并持续扩大测试范围；全量开放后季度成本仍低于今年初元宝水平；作为微信生态放大器兑现价值。
+-<mark>字节</mark>：小豆以独立App形态于11月24日开启邀请制公测，与<mark>豆包</mark>打通额度和记忆；定价免费档和68/200/500元三档月费，与<mark>豆包</mark>专业版同价。
+-阿里：千问Go直接嵌入千问App，仍处邀测阶段，定价19/49/128/399元/月。
+
+国泰海通海外科技 秦和平/高翩然</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">ChatGPT</span><span class="kw-tag">Claude</span><span class="kw-tag">Agent</span><span class="kw-tag">Meta</span><span class="kw-tag">字节</span><span class="kw-tag">腾讯</span><span class="kw-tag">豆包</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258418415151481" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548218214141828">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:55 · 👁 517</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🌟🌟🌟 游戏数据库11月月度更...</div>
+  <div class="topic-content">🌟🌟🌟 游戏数据库11月月度更新！🌟🌟🌟
+
+1、11月版号供给充足：国产网络游戏获批205款，同比增加15.2%，环比增加12.0%。
+
+2、10月游戏大盘：客户端承压，移动端环比回升，出海稳健增长。据伽马数据，国内游戏市场收入300.19亿元，同比下降4.3%；其中客户端同比下降15.4%，移动端同比小幅下降2.2%、环比回升3.7%。自研游戏出海收入18.95亿美元，同比增长约5%。
+
+3、11月手游流水表现相对一般：我们跟踪的16家样本公司中，9家全球手游流水同比增速较10月回落，7家改善。
+
+4、12月起重磅新品集中上线：建议重点关注米哈游《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E6%98%9F%E5%B8%83%E8%B0%B7%E5%9C%B0&quot; title=&quot;%E6%98%9F%E5%B8%83%E8%B0%B7%E5%9C%B0&quot; style=&quot;book&quot; /&gt;》（12月4日）、<mark>腾讯</mark>《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E5%BC%82%E4%BA%BA%E4%B9%8B%E4%B8%8B&quot; title=&quot;%E5%BC%82%E4%BA%BA%E4%B9%8B%E4%B8%8B&quot; style=&quot;book&quot; /&gt;》（12月17日）、B站《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E4%B8%89%E5%9B%BD%E5%BF%97%EF%BC%9A%E7%8E%8B%E9%81%93%E5%A4%A9%E4%B8%8B&quot; title=&quot;%E4%B8%89%E5%9B%BD%E5%BF%97%EF%BC%9A%E7%8E%8B%E9%81%93%E5%A4%A9%E4%B8%8B&quot; style=&quot;book&quot; /&gt;》（12月24日），以及网易《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E6%97%A0%E9%99%90%E5%A4%A7&quot; title=&quot;%E6%97%A0%E9%99%90%E5%A4%A7&quot; style=&quot;book&quot; /&gt;》（2027年1月15日全球上线）。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">腾讯</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548218214141828" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481482442114">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:54 · 👁 486</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华泰通信】<mark>AI</mark>加速密码安全风...</div>
+  <div class="topic-content">【华泰通信】<mark>AI</mark>加速密码安全风险重估，关注量子产业链机会
+
+1、核心催化：11月30日，<mark>Anthropic</mark>发布格密码研究论文，引发市场对<mark>AI</mark>加速密码分析的关注；12月2日，美国相关机构及八家科技公司呼吁加快后量子密码（PQC）迁移；12月3日，工信部量子信息标委会任命各工作组组长、副组长。本轮核心催化在于密码升级紧迫性提升。
+
+2、回看上轮25年量子行情：政策支持与技术迭代共同催化量子行情。政府工作报告和十五五规划均提出培育量子科技等未来产业，海外<mark>谷歌</mark>Willow、国内“祖冲之三号”等科研进展持续提升产业关注度，推动市场对量子产业长期空间进行定价。
+
+3、本轮行情的相同点和不同点：
+1）同样具备技术与政策面共振，<mark>AI</mark>参与密码分析取得新进展，政府与头部企业联合推动密码迁移，有望将关注点由远期量子计算能力延伸至现有密码基础设施升级。市场环境类似，大盘反弹与热点轮动环境也有利于主题扩散。
+2）变化在于安全需求更受重视，比特币等加密资产波动扩大了事件影响。
+
+4、我们看好板块由事件催化向产业需求扩散的机会，关注后续标准、预算和采购落地，决定行情持续性及估值空间。产业链标的梳理：国盾量子（QKD及量子通信设备，兼有量子计算、测量业务）、国芯科技（PQC硬件）、国仪公司、科大国创等。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">谷歌</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481482442114" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548218214254288">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:52 · 👁 494</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华福大制造】量子计算：全球战...</div>
+  <div class="topic-content">【华福大制造】量子计算：全球战略安全需求和科技巨头利益共振，未来科技“必选项”
+
+[太阳]事件：11月30日，<mark>Anthropic</mark>正式公开由内部<mark>Claude</mark>发现的四篇格密码论文，提出针对结构化格的准多项式时间量子算法并触及NIST后量子标准ML-KEM/ML-DSA的数学基础；12月3日，亚马逊、<mark>Anthropic</mark>、<mark>苹果</mark>、Cloudflare、<mark>谷歌</mark>、<mark>微软</mark>、<mark>OpenAI</mark>和甲骨文关于向后量子密码学过渡的联合声明：我们强烈支持美国政府发布的指导意见，敦促各组织采用美国国家标准与技术研究院(NIST)后量子密码学(PQC)标准中的算法，并尽快加快迁移。
+
+[礼物]观点：
+1️⃣理论可行，现实短期无法实际破解。<mark>Anthropic</mark> 用内部新模型找到了一种可破解基于模块格的后量子密码方案（ML-KEM、ML-DSA）的量子算法，该算法复杂度为准多项式级别，属于多项式复杂度范畴，但所需<mark>算力</mark>仍为天文级别。该成果主要是理论层面的研究突破，并未实际降低现行后量子密码方案的破解成本，无法在短时间内实现实际破解，但证明了结构化格密码这一大类长期来看可能存在安全边界。
+
+2️⃣量子计算机为核心硬件。<mark>Anthropic</mark>在新的模型找到一种&lt;e type=&quot;hashtag&quot; hid=&quot;15124158225412&quot; title=&quot;%23%E9%87%8F%E5%AD%90%E7%AE%97%E6%B3%95%23&quot; /&gt;  证明了结构化格密码这一大类长期来看可能存在安全边界，并非外界传言的 <mark>AI</mark> <mark>大模型</mark>直接破解了后量子加密系统。该量子算法核心思路与 Shor 算法类似，通过量子方法实现离散高斯采样提取格点结构信息，再配合经典计算步骤完成破解，并非简单并行尝试所有密钥。
+
+3️⃣目前PQC安全性仍优于当前主流的RSA、椭圆曲线加密算法。美国NSA的观点包含两层核心考量：一是基于格密码的结构化PQC可作为过渡方案，可先切换至该方案，同时推进其他类型PQC的研发；二是即便基于格密码的PQC存在潜在隐患，其安全性仍优于当前主流的RSA、椭圆曲线加密算法。
+
+[發]量子计算重点关注：国盾量子、国仪公司、频准激光、*ST禾信、普源精电、富士达、西部超导、腾景科技。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">Claude</span><span class="kw-tag">大模型</span><span class="kw-tag">算力</span><span class="kw-tag">谷歌</span><span class="kw-tag">微软</span><span class="kw-tag">苹果</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548218214254288" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481482452144">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:52 · 👁 482</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【ZX新材料】天承科技11–1...</div>
+  <div class="topic-content">【ZX新材料】天承科技11–13倍PE拿下70% 控股权，收购超预期20261203
+
+12月3日晚天承科技公告，拟以现金收购广州市慧科高新材料科技有限公司70%股权，暂定对价5.32–5.6亿元，交易完成后持股70%、纳入合并报表。按70%对价倒算，100%股权估值7.60亿元–8.00亿元。广州慧科承诺，2027–2029累计扣非净利润1.9–2.0亿元，年均口径下隐含收购PE仅11–13倍。
+
+广州慧科成立于2006年，与中化集团合资设立了上海扬普新材料，拥有20年客户认证与股东背景。公司把脉冲电镀、填孔电镀、黑孔列为三大优势产品，另有其他孔金属和<mark>PCB</mark>表面处理产品。
+
+2025年广州慧科净利率33.9%、2026H1为35.6%。轻资产（2026H1总资产1.35亿元）、几乎没有有息负债，净资产从6993万元增至9204万元（增量与H1净利润2211万元基本一致），未见大额外部注资或分红扰动，盈利质量扎实，资产质量优秀。
+
+天承科技已拥有不溶性阳极水平脉冲电镀填孔产品，并在超毅、方正科技实现对安美特部分产线的替换量产；SkyStrate VF系列适配MSAP工艺的不溶性阳极VCP设备，支持直流/脉冲填盲孔与X型孔，已通过部分IC载板厂量产导入。在此基础上收购广州慧科，可在技术工艺、生产基地与客户群三个维度形成互补。#因为电镀是<mark>PCB</mark>化学品中国产化率最低的环节，当把沉铜/黑孔/填孔/脉冲拼成一条线后，能降低板厂多供应商认证成本，叠加慧科后替代逻辑由单点产线替换升级为整线份额转移，有望从安美特、麦德美乐思等外资厂手中承接更多国产份额。
+
+欢迎交流🌹</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">PCB</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481482452144" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258418444528411">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:09 · 👁 676</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">先导基电：与重要SOFC客户签...</div>
+  <div class="topic-content">先导基电：与重要SOFC客户签订9.72亿元SOFC金属连接体正式订单，SOFC tier1供应商峥嵘初显
+
+事件：2026年12月3日，先导基电发布公告称：公司子公司香港万导近日与重要客户，向其销售固体氧化物燃料电池(SOFC)金属连接体，订单总金额1.45亿美元，折合人民币约9.72亿元，订单履约期限至2027年12月31日。
+
+其一，与SOFC重要客户签订的是#正式订单，金额已达9.72亿元，未来先导有望成为北美SOFC客户tier1供应商。
+
+其二，交付将在2027年完成，也即明年起就将贡献显著利润。
+
+其三，本次签单产品仅为隔膜片第一批订单，我们测算对应0.4GW，#开胃前菜就已足够让人惊喜
+：先导能cover的SOFC相关SKU有数十个（电解质/阴极/阳极/超级电容等），SOFC重要客户明年预计需求达10GW，当前公司SOFC业务正处在0→1向1→10产业爆发式增长期。
+
+产业变化：近期SOFC产业发生了巨大变化，1）北美SOFC巨头获取SpaceX4.3GW订单，表明sofc叙事#已从&quot;AIDC二阶导&quot;向&quot;上桌吃饭的主流路线&quot;演绎，2）先导基电与SOFC客户签订9.72亿元正式订单，表明#先导基电未来有望成为SOFC客户tier1供应商，3）先导与SOFC巨头牵手使其在使用寿命/成本/产能等方面均取得重大突破，有望加速SOFC产业化进程，4）SOFC需要铬、锆、钪、镧、钇等众多稀散金属，先导能成为SOFC客户最核心供应商的本质是#先导集团几十年稀散金属积累的变现，<mark>AI</mark>时代小金属之王的气象已现。
+
+空间测算：按照单GW获取北美SOFC客户10亿美元订单，28年交付10GW，净利率25%，参考燃气轮机板块整体20xPE，肉眼可见中期的叙事天花板极其可观。
+
+路演/反路演/调研/模型与测算欢迎联系 &amp; 派点求多多支持 HF国内ZC与产业主题团队
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258418444528411" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258418444525452">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:09 · 👁 665</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>英伟达</mark>GTC和AWS re-i...</div>
+  <div class="topic-content"><mark>英伟达</mark>GTC和AWS re-invent 峰会：从中下游视角看，核心亮点有哪些？（1）
+
+#华泰观点：本次AWS和<mark>英伟达</mark>，都同时宣布了全新的异构推理方案。不仅是PD分离，而是都采用高<mark>算力</mark>芯片负责Prefill + SRAM架构芯片负责Decode。
+
+#异构推理方案对于中下游有什么影响？CSP 多了两个可以独立扩容的资源池，两边的<mark>算力</mark>可以分开买、分开扩。模型公司可以把省下的时间用来更快交付，或者多做一轮检查。
+
+- AWS和<mark>英伟达</mark>的共同点：把生成环节交给专用硬件，为交互式 <mark>Agent</mark> 提供更快的服务档位。<mark>英伟达</mark>联手Cerebras，采用<mark>GB300</mark> NVL72负责Prefill、基于SRAM架构的CS-3负责Decode；同日，AWS推出Trainium3SR异构推理方案，采用Trainium3负责Prefill、自研SRAM芯片负责Decode。
+
+- AWS 已经开始卖 <mark>Rubin</mark> 容量：12 月 1 日，AWS 将 72 卡 P7‑VeraRubin UltraServer 和 8 卡 P7‑<mark>Rubin</mark> 实例正式商用，首发分别在北弗吉尼亚和俄勒冈，通过 Capacity Blocks 预订。
+
+GTC其他要点：
+1️⃣黄仁勋出席参与<mark>AI</mark>安全小组讨论，发表特别演讲（政企协作、太空工业化）。四位核心高管发布<mark>算力</mark>基建、<mark>Agent</mark>安全、开源模型与物理<mark>AI</mark>全栈更新。同时，公司通过<mark>数据中心</mark>标准化建设、Physical <mark>AI</mark>及太空计算，拓展中长期增长空间，联手SpaceX推出2027年发射的Kyber Galaxy轨道计算平台。
+
+2️⃣本次GTC的重点并非单一<mark>GPU</mark>的性能迭代，而是<mark>Agent</mark>时代计算架构的重构，以及<mark>英伟达</mark>可服务市场（TAM）的进一步扩张。<mark>英伟达</mark>试图提高其在<mark>AI</mark>全产业链中的价值量，通过CPU、LPU、推理调度、开源模型及企业安全平台的布局。因此，单个<mark>Agent</mark>任务所对应的基础设施收入，可能高于单纯按照Token消耗测算的收入。
+
+3️⃣ <mark>算力</mark>基建：<mark>Vera</mark> <mark>Rubin</mark>量产爬坡超预期，模块化与分离式推理提速落地。大会披露，今年美国超智能基建投资达6,000亿美元。核心底座<mark>Vera</mark> <mark>Rubin</mark> NVL72月产能已破1,000台，首批交付1个月内即由AWS、Google Cloud等投产；新发<mark>Vera</mark> <mark>Rubin</mark> RTX Pro<mark>服务器</mark>单台替代50台CPU且能耗仅10%。
+
+4️⃣ 交付突破：<mark>英伟达</mark>联合富士康休斯顿工厂量产DSX Pod集装箱（规划月产70套/100MW），将部署周期由6个月压至14天。
+
+Joanne丁骄琬
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Agent</span><span class="kw-tag">Rubin</span><span class="kw-tag">GB300</span><span class="kw-tag">数据中心</span><span class="kw-tag">Vera</span><span class="kw-tag">英伟达</span><span class="kw-tag">服务器</span><span class="kw-tag">GPU</span><span class="kw-tag">算力</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258418444525452" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425185111242412">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:08 · 👁 662</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">国机精工-H散热片核心龙头
+
+...</div>
+  <div class="topic-content">国机精工-H散热片核心龙头
+
+🧧#金刚石散热片从0到1即将突破
+1、960DT的功耗突破1kw，为了解决散热问题，960DT将会搭配金刚石散热片，公司是H散热片核心供应商，将会深度受益
+
+2、26年MPCVD 产能500台，27年还有200台扩产，27年年底会有700多台MPCVD设备
+
+🧧#半导体耗材
+这个板块前三季度加起来4.2e营收，27年营收8-9e，28年产能16-20e
+
+🧧#机器人业务
+交叉滚子轴承：公司已经批量化生产了，单个价格不到100块。26年营收几百万，27年营收会上千万。主要客户是机器人零部件公司
+
+❗️#投资建议
+1、金刚石散热片业务，预计<mark>昇腾</mark>芯片28年300万片，asp 1000，对应30e市场空间，公司70%的份额，对应10.5e营收，30%净利率，对应3.2e业绩，50倍估值，对应160e市值
+
+2、公司2028年半导体耗材营收15-20e，4倍PS对应60-80e市值
+
+3、公司主业2027年业绩3e元，20倍估值，对应60e市值
+
+合计看到280-320e市值，强烈推荐
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">昇腾</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425185111242412" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258418444581121">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:08 · 👁 668</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华创计算机】<mark>AI</mark> 持续进化下...</div>
+  <div class="topic-content">【华创计算机】<mark>AI</mark> 持续进化下网安范式快速变化，关注相关投资机会
+
+核心标的：NET、PANW
+
+安全事件频发，模型进化带来的安全问题不容小觑。11月30日，<mark>Anthropic</mark> 发布四篇格密码论文，给出针对后量子标准（ML-KEM、ML-DSA）底层问题的量子算法。12 月2日，美国国家安全局（NSA）发布通告，要求国家安全系统&quot;立即加速&quot;迁移至后量子密码，理由是前沿<mark>AI</mark>公司向政府披露了&quot;影响部分在用密码系统安全性的发现&quot;。我们认为，<mark>AI</mark>持续优化不仅将改变企业攻防范式，还有望推进底层密码体系向抗量子密码体系进化，不断引发新的<mark>AI</mark>安全需求。
+
+<mark>AI</mark>安全已体现于海外公司业绩，上游预算增长趋势确定。客户端，网安预算增速有望超越整体软件，据调查该增幅明年有望超越7%。公司端，据PANW最新季度业绩会，剔除传统硬件收入，NGS（新的云安全、SASE、<mark>AI</mark> 安全等）ARR同比增长66%，近一年以来NGS ARR增长接近翻倍，体现出客户对新一代安全的需求增长。
+
+<mark>AI</mark>进化下可预期的安全事件仍将发生，理应重视海内外网安企业在<mark>AI</mark>进化下带来的产品、客户需求升级，把握eps增长带来的价值重估。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258418444581121" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258418444581441">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 22:08 · 👁 667</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华创计算机｜<mark>AI</mark>安全+银行I...</div>
+  <div class="topic-content">【华创计算机｜<mark>AI</mark>安全+银行IT】<mark>AI</mark>密码学研究突破，关注量子科技与银行IT 20261203
+
+<mark>AI</mark>加速密码分析，数字信任体系面临挑战。
+11月下旬，<mark>AI</mark>破解RSA-2048及比特币签名算法的传闻引关注。30日，<mark>Anthropic</mark>发布四篇格密码研究论文，在PQC底层数学问题取得理论进展。12月2日，美国多部门联合确认前沿<mark>AI</mark>企业已披露影响部分现行密码系统安全性的研究发现。#<mark>AI</mark>正加速密码分析方法迭代，密码安全建设的重要性与紧迫性同步提升。
+
+全球密码迁移提速，软硬件升级需求前置。
+美国国家安全局于12月2日建议国家安全系统立即加速向PQC迁移，随后<mark>OpenAI</mark>、<mark>Anthropic</mark>等八家科技巨头联合表态支持加速迁移。密码体系升级涉及算法替换、密钥管理、数字证书及硬件设备更新，#有望带动加密机、密码芯片、密码服务平台等软硬件需求释放，推动密码产业由合规建设向主动安全升级拓展。
+
+金融密码改造落地，银行IT新增需求有望打开。
+11月26日，英格兰银行将向抗量子密码有序迁移列为当前金融稳定的优先事项；同日，苏州银行公示数字人民币业务抗量子密码体系建设项目成交结果，中信银行拟对全部境内分行网络开展商用密码应用改造。#随着密码升级向金融业务系统延伸，具备银行客户积累、业务系统开发及集成实施能力的银行IT厂商有望承接新增改造需求。
+
+【建议关注】：#银行IT与金融科技： 神州信息/京北方/宇信科技/长亮科技等；#量子科技： 国盾量子/国仪公司/频准激光等。
+
+☎️ 联系人：吴鸣远/周楚薇 15322015709
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258418444581441" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548218225212488">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 21:58 · 👁 725</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">瑞典暂停批准新的<mark>数据中心</mark>并网项...</div>
+  <div class="topic-content">瑞典暂停批准新的<mark>数据中心</mark>并网项目</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">数据中心</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548218225212488" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258418442412182">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 21:58 · 👁 738</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">圈出来重点：“<mark>大模型</mark>公司可能成...</div>
+  <div class="topic-content">圈出来重点：“<mark>大模型</mark>公司可能成为最大的网安企业”
+
+【Trick or Treat？<mark>AI</mark>+网安的叙事成功】
+
+点评如下
+
+Ant发布的格密码学理论算法需要依赖大规模容错量子计算机，这类硬件暂时无法实现，因此对现行密码学影响有限。
+
+Ant官方也表示对当前部署的安全系统没有实际影响。市场担忧未来大规模量子计算实现之后，抗量子密码学也束手无策，但格密码学也只是抗量子密码学的一个分支。
+
+此外市场担忧是否有更厉害的成果未发布，比如可以在有限硬件的条件下（不用量子计算机，或者对量子计算机要求很低），实现数学难题的求解。这个观点无法证实或者证伪。
+
+无论是否能证实<mark>AI</mark>在密码学领域的进步对现行加密体系，或者数字资产是否有影响，不可否认的是模型公司将代表了当前加密技术前沿的BTC当做叙事焦点，实现了成功的<mark>AI</mark>+网安全球营销。
+
+出于对未知算法的担忧，给模型公司交网安费用成为较为确定的趋势。
+
+市场担心对BTC的影响主要来自于对证明所有权的数字签名ECDSA的影响。
+
+数字签名基于椭圆曲线数字签名算法，意思是持有者通过私钥A使用椭圆曲线计算出公钥B，这套加密方式依赖的逻辑在于在已知公钥B的情况下很难反推出私钥A，因为需要在2^256个可能值之中进行快速搜索。过去许多年讨论的量子计算威胁是指在Shor算法下，通过量子傅里叶变换等操作高效求解；当前<mark>AI</mark>的威胁在于有可能发现新的数学方法或者密码分析算法，从而降低解题的难度。
+
+对于之前的算法：<mark>谷歌</mark>白皮书写过需要千位逻辑量子比特，物理量子比特数需要万位~百万位（不同的硬件架构、纠错码对应的体量不同）。
+
+目前的障碍主要在于超导/离子阱/中性原子等不同的技术路线都受到物理限制，比如低温环境下如何解决布线散热和微波串扰问题，如何同步操控万级比特的同步操控等。
+
+对于现在潜在的<mark>AI</mark>威胁：同样无法证实或者证伪是否有新的简化计算方法、可以简化到什么程度、能否利用现有的硬件（不用量子计算硬件）快速解题。市场受这种不确定性影响下跌。此外市场担心抗量子方案如果受到威胁，那超大规模量子计算实现后是不是无路可退，同样，现在无法证实或者证伪。
+
+既然无法证实或者证伪，最直观的方法是参考大户自己是否卖出了比特币。至少目前美国政府、贝莱德、特朗普家族等仍然持有；马斯克未披露个人地址，但特斯拉未卖出；Sam Altman有自己的Worldcoin链，Ant联创未查到地址。
+
+今天的300枚BTC卖出怎么看：今日有2009年挖出的300枚BTC被卖出，引发市场恐慌。我们觉得没有证据证明BTC被攻破了，更可能是持仓者担心未来量子计算的风险。远古巨鲸大量转出事件每年都会发生，比如2025年3月转出了2千枚2009年挖出的币、2025年7月转出了8万枚中本聪时代持有的币。
+
+<mark>AI</mark>+网安完成了成功全球marketing。无论量子计算硬件现有能力如何、抗量子计算是否有更加先进的算法，<mark>AI</mark>+网安的叙事通过对后量子时代算法的研究，将BTC等安全等级较高的资产作为叙事锚点，成功引起了全球对网络安全的关注，不采购最新<mark>大模型</mark>作为安全防范的公司可能会面临未知风险。出于甩锅需求，IT部门预计加大<mark>AI</mark>网安方面的支出。网络安全相关营收预计成为<mark>AI</mark>的下一个重要应用，<mark>大模型</mark>公司可能成为全球最大的网安企业。
+
+联系人：樊志远/王倩雯</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">大模型</span><span class="kw-tag">谷歌</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258418442412182" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481445481144">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 21:57 · 👁 689</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>OpenAI</mark>与Anthropi...</div>
+  <div class="topic-content"><mark>OpenAI</mark>与<mark>Anthropic</mark>机器人领域技术路线差异分析
+
+<mark>OpenAI</mark>与<mark>Anthropic</mark>均开始将<mark>大模型</mark>赋能机器人作为核心战略方向，但两家企业的技术落地路径与底层逻辑差异很大
+
+<mark>OpenAI</mark>：硬件自研先行，构建实体机器人能力
+
+<mark>OpenAI</mark>的战略逻辑为硬件载体优先，场景落地后置。
+长期目标聚焦消费级人形机器人研发，短期优先依托自研硬件体系，服务自身<mark>算力</mark>与<mark>数据中心</mark>建设，夯实实体机器人技术底座。
+
+团队层面，机器人相关研发体系已整合并入公司核心研究部门；硬件研发聚焦灵巧机械手、高性能电机等核心执行部件，同时大规模积累真机调试数据、实景视频数据，搭建机器人专属数据集。
+
+目前团队核心硬件研发人员存在一定流失，企业正持续扩招硬件工程人才，补足研发产能。
+
+<mark>Anthropic</mark>：模型能力优先，复用存量硬件设备
+
+<mark>Anthropic</mark>采取纯软件赋能、兼容现有硬件的差异化路线，不涉足机器人硬件自研生产。
+
+企业核心方向为依托<mark>Claude</mark><mark>大模型</mark>的通用理解与操控能力，实现对工业机械臂、科研显微镜等存量自动化设备的智能控制。
+
+其将机器人领域专家资源全部投入<mark>大模型</mark>预训练体系，核心技术理念为：通过强化模型的通用设备操作能力，实现从数字设备操控到实体机器人操控的能力泛化。
+研发层面仅依托仿真环境完成模型性能验证，暂未投入资源开展真机数据采集与实体硬件迭代。
+
+行业创业启示
+
+头部<mark>AI</mark>企业尚未完全公开机器人业务完整战略图谱，但核心人才布局与研发投入方向，已明确行业长期发展趋势。对于赛道内创业企业而言，若业务技术架构、解决方案不具备通用性，高度依赖单一大厂技术生态，将面临极高的业务迭代风险与客户替换风险，商业模式可持续性较弱。
+
+整体来看，两家企业形成了两种截然不同的产业范式：<mark>OpenAI</mark>致力于打造具备独立作业能力的智能实体机器人，重构终端劳动力形态；<mark>Anthropic</mark>专注于打造通用大脑控制模型</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">Claude</span><span class="kw-tag">数据中心</span><span class="kw-tag">大模型</span><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481445481144" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481445448154">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 21:56 · 👁 688</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>字节跳动</mark>在巴西建设<mark>数据中心</mark>的计...</div>
+  <div class="topic-content"><mark>字节跳动</mark>在巴西建设<mark>数据中心</mark>的计划因美国打压而受阻</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">字节跳动</span><span class="kw-tag">数据中心</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481445448154" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521481445448224">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 21:56 · 👁 697</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">❗️❗️国防场景对信息安全升级...</div>
+  <div class="topic-content">❗️❗️国防场景对信息安全升级最为迫切，重视军用量子技术核心供应商【兴图新科】
+
+近期<mark>AI</mark>对格基PQC潜在攻击能力的理论进展将加速关键基础设施的PQC迁移与安全预算前移，更适配“信息量小但安全级别最高”的场景，国防场景的安全性升级尤为迫切。
+
+# 主业+参股双buff
+公司是军队视频指挥系统的核心供应商，曾承担多项国家重大任务。前瞻布局量子领域，# 已形成“QKD+PQC”的双轨量子安全布局：以“基于量子可信的视频指挥体系”为核心，将量子动态密钥注入军用视频指挥网络，并通过战略投资“上海泓格后量子”，# 引入抗量子密码（PQC）芯片/板卡/网关能力，实现存量系统的平滑抗量子升级。
+
+公司已经在军博会正式发布两大可交付产品族，我们预计公司有望在未来进一步受益于国防领域安全升级的大趋势，当前位置重点推荐。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521481445448224" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258418442444122">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 21:56 · 👁 679</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【中信证券前瞻】<mark>OpenAI</mark>近...</div>
+  <div class="topic-content">【中信证券前瞻】<mark>OpenAI</mark>近况跟踪：上修收入指引，现金消耗大幅超出预期
+
+【收入与用户】
+根据The Information报道的<mark>OpenAI</mark>投资者交流情况，收入层面，<mark>OpenAI</mark>预计2026年收入350亿美元，较此前预期上修约16%，其中三季度收入约100亿美元（环比+约50%），四季度有望升到近130亿美元；2027年收入约1050亿美元，约为2026年的3倍。CFO Friar表示，企业业务收入环比翻倍，目前企业与消费收入大致各占一半，<mark>OpenAI</mark>过去较多受制于与<mark>微软</mark>Azure的合同，分销放开后对接更多第三方云会是2027年的重要增量。用户层面，周活跃用户12亿，付费用户近1亿。
+
+【现金消耗与融资】
+<mark>OpenAI</mark> 2026年现金消耗预计450亿美元，比2月预测的250亿美元高出约80%，2027年还要再消耗约400亿美元。26Q3末公司账上现金超过1000亿美元。26Q3经营亏损按华尔街日报援引的投资者材料为109亿美元，计入股权激励后约135亿美元。本轮融资目标，从9月的300亿美元、估值至少1.4万亿美元，下调至200亿美元、投前估值1.25万亿美元，目前筹得110亿美元，认购期已经延长。
+
+【模型进展】
+<mark>OpenAI</mark>于11月17日发布<mark>GPT</mark>-6.2 Astra和Sol，前者面向高难度专业工作，后者面向日常任务。9月初发布<mark>GPT</mark>-6 Astra以来，公司三个月内陆续推出了Sol、Luna、<mark>GPT</mark>-6.1和<mark>GPT</mark>-6.2，下一代模型何时发布还没有公布。
+
+【投资观点】
+<mark>OpenAI</mark>仍处在第一梯队，但模型相较于<mark>Anthropic</mark>和<mark>Gemini</mark>暂时进展偏慢，资源方面既没有<mark>谷歌</mark>雄厚现金流和<mark>TPU</mark>优势，也暂时没有像<mark>Anthropic</mark>实现盈利和正向现金流，外部融资进展也有波折。后续关注：1）下一代模型训练以及安全防护措施能否顺利完成，在能力和模型发布节奏上再次追赶；2）企业收入和第三方云分销能不能持续放量；3）C端产品能否出现杀手级应用场景，实现12亿用户的高效变现。
+
+欢迎联系中信证券前瞻团队！#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">Gemini</span><span class="kw-tag">GPT</span><span class="kw-tag">TPU</span><span class="kw-tag">谷歌</span><span class="kw-tag">微软</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258418442444122" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548218228812128">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-03 20:53 · 👁 904</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>三星</mark>已暂停国内16/14nm及...</div>
+  <div class="topic-content"><mark>三星</mark>已暂停国内16/14nm及以下代工订单，审查结果在1-2周公布。
+ 
+<mark>三星</mark>申请豁免优先级分别是消费电子、车载和<mark>AI算力</mark>芯片。<mark>三星</mark>折中诉求为放宽限制至7/5nm，并可接受特定客户月代工量限制。
+ 
+我们看到手机SOC影响较小，尤其以往主采高通/联发科SoC产品的客户。IoT类客户，车载客户（比亚迪、蔚小理等）及<mark>AI算力</mark>芯片受冲击较大。
+ 
+相比<mark>三星</mark>，<mark>台积电</mark>管控更严，核心<mark>AI芯片</mark>代工暂停。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI算力</span><span class="kw-tag">AI芯片</span><span class="kw-tag">台积电</span><span class="kw-tag">三星</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548218228812128" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div>
+</div>
+
+</body>
+</html>
