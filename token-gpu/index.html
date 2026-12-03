@@ -6,22 +6,55 @@
 <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
 <title>Token 价格与 GPU 租赁｜天风海外科技</title>
 <meta name="description" content="Silicon Data LLM Token 支出指数、GPU 租赁基准指数，Ornn GPU 日度结算指数，以及 RunPod / Azure 公开 GPU 报价的统一仪表盘。独立数据、独立口径，不互相换算。">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.svg?v=20261203" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png?v=20261203" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261203">
 <link rel="stylesheet" href="assets/app.css?v=20261104-comparison-thin-dark-20261122">
 <script src="/theme/barry-theme.js"></script>
 <style>
-.hero__kicker, .hero__sig { margin: 0; color: rgba(255,255,255,.82); font-weight: 700; letter-spacing: .08em; }
-.hero__kicker { margin-bottom: .55rem; font-size: .86rem; }
+.hero__sig { margin: 0; color: rgba(255,255,255,.82); font-weight: 700; letter-spacing: .08em; }
+.header-brand { display: flex; align-items: center; gap: .85rem; min-width: 0; }
+.header-tf { color: #fff; font-size: 1.2rem; font-weight: 800; letter-spacing: .12em; white-space: nowrap; }
+@media (max-width: 480px) { .header-tf { font-size: 1.3rem; } }
 .hero__sig { margin-top: .6rem; font-size: .8rem; letter-spacing: .02em; }
+/* 2026-12-02 对外版：口径、新鲜度、方法论等内部说明不公开显示（脚本仍照常填充，只是不显示） */
+#comparison-base-help, #comparison-status, #comparison-caption, .otpi-note, .panel__status, #rates .panel__desc, .runtime-status, #method, .key-nav a[href="#method"] { display: none !important; }
+#comparison .controls, #comparison-help { display: none !important; }
+/* 2026-12-03：对照图的图例和说明放到图下方 */
+#comparison .comparison-legend { margin: .75rem 0 0; }
+.comparison-desc-below { margin: .75rem 0 0; }
+/* 2026-12-03：蓝色页头和主视觉改成用量看板的深蓝制图网格风格 */
+.site-header, .hero { background-color: #1123a6; background-image: linear-gradient(rgba(255,255,255,.085) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.085) 1px, transparent 1px); background-size: 24px 24px; }
+.site-header { border-bottom: 1px solid rgba(255,255,255,.28); }
+.hero__grid { display: none; }
+/* 2026-12-03：署名放在“天风海外科技”下方、白字；左上标识和用量看板同款（蓝底 + 1px 白色内描边） */
+.header-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.header-sig { color: #fff; font-size: .8rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+.site-header .barry-rs-home { background: #1B34E8; border: 0; box-shadow: inset 0 0 0 1px #fff; border-radius: 2px; }
+.site-header .barry-rs-home:hover { border-width: 0; box-shadow: inset 0 0 0 2px #fff; }
+html[data-theme="dark"] .site-header, html[data-theme="dark"] .hero { background-color: #07080E; background-image: linear-gradient(rgba(53,80,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(53,80,255,.08) 1px, transparent 1px); }
+/* 已填写过信息（解锁后）：不再显示公开预览，只留“已解锁 · 重置”一行 */
+html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #access-preview, html[data-barry-unlocked] #access-trend { display: none !important; }
+.fold-btn { display: none; }
+@media (max-width: 600px) {
+  .fold-btn { display: block; width: 100%; min-height: 44px; margin-top: .5rem; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+  .panel.is-folded > :not(.panel__head):not(.fold-btn) { display: none !important; }
+}
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="site-header">
+  <div class="header-brand">
   <a class="barry-rs-home" href="https://barryai.cn/" aria-label="返回 Barry RS 首页" title="返回 Barry RS 首页">
     <span class="brs-top" aria-hidden="true">BARRY</span>
     <span class="brs-bot" aria-hidden="true">RS</span>
   </a>
+  <span class="header-titles">
+    <span class="header-tf">天风海外科技</span>
+    <span class="header-sig">from BarryAI丨🌋 Token燃烧</span>
+  </span>
+  </div>
   <nav class="key-nav" aria-label="仪表盘分区导航">
     <a href="#token" data-key="t"><kbd>T</kbd> TOKEN</a>
     <a href="#otpi" data-key="i" id="nav-otpi" hidden><kbd>I</kbd> OTPI</a>
@@ -49,9 +82,7 @@
     <circle cx="340" cy="140" r="3" fill="#ffffff" opacity="0.5"/>
   </svg>
   <div class="hero__content">
-    <p class="hero__kicker">天风海外科技</p>
     <h1 id="hero-title" class="hero__title">LLM产业链：Token与GPU租赁价格跟踪</h1>
-    <p class="hero__sig">from BarryAI丨🌋 Token燃烧</p>
   </div>
 </section>
 
@@ -59,7 +90,7 @@
   <section id="access" class="panel access" aria-labelledby="access-title" tabindex="-1">
     <div class="panel__head">
       <h2 id="access-title">公开预览 <span class="unit-badge">最新读数</span></h2>
-      <p class="panel__desc">当前为最新数据预览，填写注册表后可查看详情，今天在涨啥简报与 OpenRouter 看板同样通行。</p>
+      <p class="panel__desc">当前为最新数据预览，填写注册表后可查看详情，本站其他看板同样通行。</p>
     </div>
     <div class="kpi-row access__kpis" id="access-preview" aria-live="polite"><p class="loading-copy">正在加载最新读数…</p></div>
     <figure class="access__trend" id="access-trend" hidden>
@@ -81,8 +112,8 @@
           <input type="text" id="f-org" name="org" autocomplete="organization" maxlength="100" required>
         </div>
         <div class="access__field">
-          <label for="f-contact">联系方式 <span aria-hidden="true">*</span></label>
-          <input type="text" id="f-contact" name="contact" autocomplete="off" maxlength="80" placeholder="手机or微信号" required>
+          <label for="f-contact">微信号 <span aria-hidden="true">*</span></label>
+          <input type="text" id="f-contact" name="contact" autocomplete="off" maxlength="80" placeholder="微信号" required>
         </div>
         <div class="access__field access__field--wide">
           <label for="f-msg">关注的方向与建议</label>
@@ -104,13 +135,11 @@
   <section id="comparison" class="panel comparison" aria-labelledby="comparison-title" tabindex="-1" hidden data-gated>
     <div class="panel__head">
       <h2 id="comparison-title">Token 与 GPU 价格对照 <span class="unit-badge">YTD 2026</span></h2>
-      <p id="comparison-description" class="panel__desc">Silicon Data LLM Token 综合有效价格与 Neo-cloud GPU 租赁价格走势。双轴均为线性：左轴 USD / 1M tokens；右轴 GPU 指数，共同可用基期 2026-09-19=100。</p>
     </div>
     <div class="controls">
       <label for="comparison-base">GPU 基期</label>
       <select id="comparison-base" class="filter-select" aria-describedby="comparison-base-help">
         <option value="2026-09-19" selected>共同可用基期 2026-09-19=100</option>
-        <option value="2026-05-31">原图基期 2026-05-31=100</option>
       </select>
       <p id="comparison-base-help" class="comparison-help">两种固定基期均须有当日实际价格，不自动替代。B300 本地可用历史始于2026-09-19；原图2026-05-31基准仍缺失，选择原图基期时暂不绘制其指数。</p>
     </div>
@@ -119,20 +148,21 @@
       <p class="comparison-help" id="comparison-help">点击图例开关曲线。窄屏可在图内横向滚动；悬停或点选数据点查看读数，键盘 Tab 进入曲线后用 ← / →、Home / End 切换实际观测。</p>
       <div class="comparison-scroll" tabindex="0" role="region" aria-label="Token 与 GPU 对照图及图例，可横向滚动" aria-describedby="comparison-help">
         <div class="comparison-canvas">
-          <div id="comparison-legend" class="comparison-legend" role="group" aria-label="对照图曲线显示"></div>
           <div id="comparison-chart"></div>
+          <div id="comparison-legend" class="comparison-legend" role="group" aria-label="对照图曲线显示"></div>
         </div>
       </div>
       <p id="comparison-readout" class="comparison-readout" aria-live="polite" aria-atomic="true">数据点读数显示于此。</p>
       <figcaption id="comparison-caption">Token保留Silicon Data综合有效价格，不做归一化。GPU 指数 = 当日 USD/GPU-hour ÷ 同型号 Neo-cloud 在 2026-09-19 的实际价格 × 100；变动以该日为基准。仅展示 2026 年实际观测，缺失日断线，不插值、不前向填充；各线截止各自实际观测日。</figcaption>
     </figure>
-    <p class="source-line">来源：Silicon Data · <a href="https://portal.silicondata.com/token-indexes-chart">LLM Token Expenditure</a> · <a href="https://portal.silicondata.com/gpu-index-chart">Neo-cloud GPU</a>。<span id="comparison-source-base">当前基期：共同可用基期 2026-09-19=100。仅使用该日实际观测，无替代基期。</span>双轴均为线性刻度，单位不同；曲线交点不表示价格相等。</p>
+    <p id="comparison-description" class="panel__desc comparison-desc-below">Silicon Data Token 综合有效价格（左轴，USD / 1M tokens）与 Neo-cloud GPU 租赁价格指数（右轴，2026-09-19=100）。</p>
+    <p class="source-line">来源：Silicon Data · <a href="https://portal.silicondata.com/token-indexes-chart">Token 支出指数</a> · <a href="https://portal.silicondata.com/gpu-index-chart">Neo-cloud GPU</a>。<span id="comparison-source-base">当前基期：共同可用基期 2026-09-19=100。仅使用该日实际观测，无替代基期。</span>双轴均为线性刻度，单位不同；曲线交点不表示价格相等。</p>
   </section>
 
   <section id="token" class="panel" aria-labelledby="token-title" tabindex="-1" hidden data-gated>
     <div class="panel__head">
       <h2 id="token-title">Token 支出指数 <span class="unit-badge">USD / 1M tokens</span></h2>
-      <p class="panel__desc">Silicon Data 使用量加权的每百万 Token 有效价格，连续每日指数，覆盖综合、开放权重/开源、闭源三条序列。</p>
+      <p class="panel__desc">Silicon Data 使用量加权的每百万 Token 有效价格。</p>
     </div>
     <div class="kpi-row" id="token-kpis" aria-live="polite"><p class="loading-copy">正在加载最新读数…</p></div>
     <div class="controls">
@@ -146,7 +176,7 @@
       <div class="token-date-range" role="group" aria-label="Token 自定义时间范围">
         <label for="token-date-start">开始日期<input id="token-date-start" type="date" aria-label="Token 开始日期" aria-describedby="token-date-error"></label>
         <label for="token-date-end">结束日期<input id="token-date-end" type="date" aria-label="Token 结束日期" aria-describedby="token-date-error"></label>
-        <button id="token-date-apply" type="button" class="range-btn">应用 / Apply</button>
+        <button id="token-date-apply" type="button" class="range-btn">应用</button>
         <p id="token-date-error" class="error-copy" role="alert" hidden></p>
       </div>
     </div>
@@ -175,12 +205,12 @@
       <div class="series-toggle" id="otpi-toggles" role="group" aria-label="OTPI 实验室显示"></div>
     </div>
     <figure class="chart-figure">
-      <p class="otpi-axis-unit">共享价格轴：USD / 1M tokens · 点击图例可单独开关</p>
+      <p class="otpi-axis-unit">USD / 1M tokens · 点击图例可单独开关</p>
       <div class="chart-scroll"><div id="otpi-chart" class="otpi-chart-row"></div></div>
       <figcaption id="otpi-caption">正在加载图表…</figcaption>
     </figure>
     <p class="otpi-note">免费公开接口只提供近 3 个月的日度结算值（Ornn API 文档写 1 个月，2026-10-20 实测为 3 个月）。本页只保存实际采集到的结算值：不回填、不插值、不前向填充；更早历史需 Ornn 付费权限，本页未接入。1D/7D/30D 变化只与恰好早 1/7/30 个自然日的结算值比较，缺少该日时显示暂无。</p>
-    <p class="source-line">来源：<a href="https://index.ornn.com/tokens">Ornn Data · Ornn Token Price Index</a> ·
+    <p class="source-line">来源：<a href="https://index.ornn.com/tokens">Ornn Token 价格指数</a> ·
       <a href="https://api.ornnai.com/api/otpi">OTPI API</a> ·
       <a href="https://data.ornn.com/docs/token-price-index">方法论</a> ·
       <a href="https://data.ornn.com/terms">使用条款</a></p>
@@ -189,7 +219,7 @@
   <section id="gpu" class="panel" aria-labelledby="gpu-title" tabindex="-1" hidden data-gated>
     <div class="panel__head">
       <h2 id="gpu-title">GPU 租赁基准指数 <span class="unit-badge">USD / GPU-hour</span></h2>
-      <p class="panel__desc">Silicon Data Neo-cloud 与 Hyperscaler 两条基准指数族，连续每日观测。分组切换避免多条曲线重叠难辨。</p>
+      <p class="panel__desc">Silicon Data Neo-cloud 与 Hyperscaler 两条基准指数族，连续每日观测。</p>
     </div>
     <div class="kpi-row" id="gpu-kpis" aria-live="polite"><p class="loading-copy">正在加载最新读数…</p></div>
     <div class="controls">
@@ -256,12 +286,11 @@
     <div id="rates-cards" class="rate-cards"><p class="loading-copy">正在加载目录报价…</p></div>
     <div class="rates-desktop table-wrap">
       <table class="data-table" id="rates-table">
-        <caption>供应商公开目录报价（时点观测，非连续指数）</caption>
+        <caption>供应商公开目录报价</caption>
         <thead>
           <tr>
-            <th scope="col">来源</th><th scope="col">GPU 型号/变体</th><th scope="col">USD/GPU-hour</th>
-            <th scope="col">发布价格</th><th scope="col">发布单位</th><th scope="col">产品/层级</th>
-            <th scope="col">地区</th><th scope="col">合约</th><th scope="col">最后确认(UTC)</th><th scope="col">来源链接</th>
+            <th scope="col">来源</th><th scope="col">GPU 型号</th><th scope="col">USD/GPU·小时</th>
+            <th scope="col">产品</th><th scope="col">计费</th><th scope="col">确认日期</th><th scope="col">来源链接</th>
           </tr>
         </thead>
         <tbody><tr><td colspan="10">正在加载…</td></tr></tbody>
@@ -319,7 +348,7 @@
     <p class="runtime-status__loading">正在加载运行时状态…</p>
   </div>
   <noscript><p class="noscript-note">图表、实时表格与运行时状态需要 JavaScript 才能渲染；本页的分区结构、口径说明与来源链接在禁用 JavaScript 时仍然可读。</p></noscript>
-  <p class="disclaimer">以上数据仅供独立研究工作台参考</p>
+  <p class="disclaimer">仅供研究参考，不构成投资建议</p>
 </footer>
 
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
@@ -327,6 +356,20 @@
 <script src="assets/barry-access.js?v=20260927-b300"></script>
 <script src="assets/preview.js?v=20260927-b300"></script>
 <script src="assets/gate.js?v=20260927-b300"></script>
-<script src="assets/app.js?v=20261104-comparison-thin"></script>
+<script src="assets/app.js?v=20261203"></script>
+<script>
+/* 手机上 Ornn GPU 和供应商报价默认折叠，点开再看 */
+(function () {
+  ['ornn', 'rates'].forEach(function (id) {
+    var sec = document.getElementById(id); if (!sec) return;
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'fold-btn';
+    function sync() { var f = sec.classList.contains('is-folded'); btn.textContent = f ? '展开' : '收起'; btn.setAttribute('aria-expanded', String(!f)); }
+    btn.addEventListener('click', function () { sec.classList.toggle('is-folded'); sync(); });
+    var head = sec.querySelector('.panel__head'); if (head) head.after(btn);
+    if (window.matchMedia('(max-width: 600px)').matches) sec.classList.add('is-folded');
+    sync();
+  });
+})();
+</script>
 </body>
 </html>

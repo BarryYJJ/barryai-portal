@@ -113,6 +113,7 @@
     if (minV === maxV) { minV -= 1; maxV += 1; }
     var padV = (maxV - minV) * 0.08;
     minV -= padV; maxV += padV;
+    if (Math.min.apply(null, values) >= 0 && minV < 0) minV = 0;   // 价格不为负，轴从 0 起
 
     function xAt(i) { return pad.left + (dates.length === 1 ? innerW / 2 : ((Date.parse(dates[i]) - Date.parse(dates[0])) / (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0]))) * innerW); }
     function yAt(v) { return pad.top + innerH - ((v - minV) / (maxV - minV)) * innerH; }
@@ -197,7 +198,7 @@
   var COMPARISON_END = '2026-12-31';
   var COMPARISON_DAY = 86400000;
   var COMPARISON_SERIES = [
-    { key: 'expenditure', block: 'token', label: 'LLM Token Expenditure', axis: 'left', color: '#111111' },
+    { key: 'expenditure', block: 'token', label: 'Token 综合支出', axis: 'left', color: '#111111' },
     { key: 'neo_h100', block: 'gpu', model: 'H100', label: 'Neo-cloud H100', axis: 'right', color: '#2463c5' },
     { key: 'neo_b200', block: 'gpu', model: 'B200', label: 'Neo-cloud B200', axis: 'right', color: '#d97706' },
     { key: 'neo_b300', block: 'gpu', model: 'B300', label: 'Neo-cloud B300', axis: 'right', color: '#8b5a2b' }
@@ -384,9 +385,9 @@
     var base = model.baseLabel + ' ' + model.baseDate + '=100';
     return {
       chart: comparisonMarkup(model, visible), legend: comparisonLegend(model),
-      description: 'Silicon Data LLM Token 综合有效价格与 Neo-cloud GPU 租赁价格走势。双轴均为线性：左轴 USD / 1M tokens；右轴 GPU 指数，' + base + '。',
+      description: 'Silicon Data Token 综合有效价格（左轴，USD / 1M tokens）与 Neo-cloud GPU 租赁价格指数（右轴，' + base + '）。',
       caption: 'Token保留Silicon Data综合有效价格，不做归一化。GPU 指数 = 当日 USD/GPU-hour ÷ 同型号 Neo-cloud 在 ' + model.baseDate + ' 的实际价格 × 100（' + model.baseLabel + '）。仅展示2026年实际观测，缺失日断线，不插值、不前向填充；各线截止各自实际观测日。',
-      source: '当前基期：' + base + '。仅使用该日实际观测，无替代基期。',
+      source: 'GPU 指数基期：' + base + '。',
       readout: '当前基期：' + base + '。请选择数据点查看读数。'
     };
   }
@@ -772,6 +773,17 @@
     failed: '采集失败，展示的是历史数据',
     unknown: '状态未知',
   };
+  // 报价表对外显示：短产品名、中文计费方式、只留日期
+  function rateProduct(o) {
+    var m = String(o.product || '').match(/\b(N[A-Z][A-Za-z0-9]*v\d+)\b/);
+    if (m) return m[1] + ' 虚拟机';
+    return o.tier ? o.tier + ' Pod' : (o.product || '—');
+  }
+  // 报价正常时不显示状态字，只有获取失败、沿用历史报价等情况才标出来
+  function rateIsOk(o) { return !o.provider_status || o.provider_status === 'ok'; }
+  function rateContract(o) { return ({ 'on-demand': '按需', spot: '竞价', reserved: '预留' })[o.contract] || o.contract || '—'; }
+  function rateDay(o) { return String(o.last_seen_at_utc || o.observation_date || '').slice(0, 10) || '—'; }
+
   function statusLabel(status) { return STATUS_LABELS[status] || STATUS_LABELS.unknown; }
   function statusClass(status) { return 'is-' + (STATUS_LABELS[status] ? status : 'unknown'); }
 
@@ -817,21 +829,17 @@
       tableBody.textContent = '';
       if (!rows.length) {
         cardsEl.appendChild(el('p', { class: 'loading-copy', text: '当前筛选下暂无目录报价。' }));
-        tableBody.appendChild(el('tr', {}, [el('td', { colspan: '10', text: '当前筛选下暂无目录报价。' })]));
+        tableBody.appendChild(el('tr', {}, [el('td', { colspan: '7', text: '当前筛选下暂无目录报价。' })]));
         return;
       }
       rows.forEach(function (o) {
         var dl = el('dl');
         [
-          ['产品/层级', o.product + ' / ' + o.tier],
-          ['地区', o.region || '未提供'],
-          ['合约', o.contract],
-          ['USD/GPU-hour', fmt(o.usd_per_gpu_hour, 2)],
-          ['发布价格', fmt(o.published_price, 2) + ' ' + o.published_unit],
-          ['最后确认(UTC)', o.last_seen_at_utc],
-          ['观测日期', o.observation_date],
-          ['来源状态', rateStatusLabel(o)],
-        ].forEach(function (pair) {
+          ['产品', rateProduct(o)],
+          ['计费', rateContract(o)],
+          ['USD/GPU·小时', fmt(o.usd_per_gpu_hour, 2)],
+          ['确认日期', rateDay(o)],
+        ].concat(rateIsOk(o) ? [] : [['来源状态', rateStatusLabel(o)]]).forEach(function (pair) {
           dl.appendChild(el('dt', { text: pair[0] }));
           dl.appendChild(el('dd', { text: pair[1] }));
         });
@@ -846,15 +854,12 @@
         ]));
 
         var tr = el('tr', {}, [
-          el('td', { text: o.provider + ' · ' + rateStatusLabel(o) }),
+          el('td', { text: o.provider + (rateIsOk(o) ? '' : ' · ' + rateStatusLabel(o)) }),
           el('td', { text: o.gpu_variant }),
           el('td', { text: fmt(o.usd_per_gpu_hour, 2) }),
-          el('td', { text: fmt(o.published_price, 2) }),
-          el('td', { text: o.published_unit }),
-          el('td', { text: o.product + ' / ' + o.tier }),
-          el('td', { text: o.region || '未提供' }),
-          el('td', { text: o.contract }),
-          el('td', { text: o.last_seen_at_utc }),
+          el('td', { text: rateProduct(o) }),
+          el('td', { text: rateContract(o) }),
+          el('td', { text: rateDay(o) }),
         ]);
         var linkTd = el('td', {}, [el('a', { href: o.source_url, text: '原始来源' })]);
         tr.appendChild(linkTd);
@@ -919,7 +924,7 @@
   // normal dashboard fetch, after the existing general visitor gate.
   var OTPI_DISPLAY_ORDER = ['anthropic', 'openai', 'google', 'deepseek'];
   var OTPI_FEATURED = 'anthropic';
-  var OTPI_CHANGE_WINDOWS = [['1D', 1], ['7D', 7], ['30D', 30]];
+  var OTPI_CHANGE_WINDOWS = [['7D', 7], ['30D', 30]];
 
   // Change against the settlement exactly `days` calendar days before the
   // series' own latest one; without that exact date there is no change.
@@ -980,7 +985,7 @@
       var featured = s.key === OTPI_FEATURED;
       var lag = s.latest && freshness.latest_date ? lagBehind(freshness.latest_date, s.latest.date) : 0;
       var tile = el('div', { class: featured ? 'kpi-tile is-featured' : 'kpi-tile' }, [
-        el('p', { class: 'kpi-tile__label', text: featured ? 'Ornn ' + s.label + ' Token Price Index' : s.label }),
+        el('p', { class: 'kpi-tile__label', text: s.label }),
         el('p', { class: 'kpi-tile__value-line' }, [
           el('span', { class: 'kpi-tile__value', text: fmt(s.latest && s.latest.value, 4) }),
           el('span', { class: 'kpi-tile__value-unit', text: 'USD/百万 Token' }),
@@ -990,7 +995,6 @@
           return el('span', { text: w[0] + ' ' + formatChange(exactChange(s.observations, w[1])) });
         })),
       ]);
-      if (featured && s.latest) tile.appendChild(el('p', { class: 'kpi-tile__meta', text: 'Ornn 计算于 ' + s.latest.computed_at }));
       kpis.appendChild(tile);
     });
 
@@ -1019,7 +1023,7 @@
       });
       var dates = unionDates(selected);
       caption.textContent = dates.length
-        ? dates[0] + ' ~ ' + dates[dates.length - 1] + '，' + dates.length + ' 个结算日；四家共享日期轴及价格轴（USD / 1M tokens），未归一化；只画实际结算值，缺失日断线。'
+        ? dates[0] + ' ~ ' + dates[dates.length - 1] + '，' + dates.length + ' 个结算日；单位 USD / 1M tokens。按当日实际付费模型结构加权，结构变化会带来跳动。'
         : '当前筛选下暂无数据';
     }
     window.addEventListener('resize', render);
