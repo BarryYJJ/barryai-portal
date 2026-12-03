@@ -156,7 +156,7 @@
       .setAttribute("data-state", degraded ? "warn" : "ok");
 
     var warn = $("console-warn");
-    if (degraded && current.warnings && current.warnings.length) {
+    if (false && degraded && current.warnings && current.warnings.length) {
       warn.hidden = false;
       warn.textContent = "⚠ " + current.warnings.join(" / ");
     } else {
@@ -199,7 +199,7 @@
     $("brief-select").innerHTML = data.briefs.map(function (b, i) {
       return '<option value="' + esc(b.id) + '">' +
              esc(b.date + " · " + b.session + (i === 0 ? "（最新）" : "") +
-                 " · " + b.item_count + " 条" + (b.degraded ? " ⚠" : "")) +
+                 " · " + b.item_count + " 条") +
              "</option>";
     }).join("");
   }
@@ -358,7 +358,7 @@
     // 降级提示：只在看单期、且这期确实标了「部分链路异常」时出现
     var head = "";
     var current = briefIndex[state.brief];
-    if (!searching && current && current.degraded) {
+    if (false && !searching && current && current.degraded) {   // 2026-12-03：对外不显示降级提示
       head = '<div class="notice"><span class="notice__mono">DEGRADED</span><span>' +
              "这一期在生成时有链路异常：" + esc((current.warnings || []).join(" / ")) +
              "。下面是当时仍然抓到并推送出去的部分。</span></div>";
