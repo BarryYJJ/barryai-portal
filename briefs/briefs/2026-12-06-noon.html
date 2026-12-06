@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="scroll-behavior: smooth;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-06 午间 AI 简报</title>
+<style>
+::selection { background: #d97757; color: #fff; }
+  /* Montserrat（拉丁变量字重 100–900，自托管，仅 latin 子集）；中文自然回落 PingFang SC */
+  @font-face {
+    font-family: "Montserrat";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../assets/fonts/montserrat-latin-variable.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Montserrat", "PingFang SC", -apple-system, BlinkMacSystemFont,
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    max-width: 880px; margin: 0 auto; padding: 40px 28px;
+    color: #1f2933; line-height: 1.7; background: #f7f8fa;
+    position: relative;
+  }
+  .corner-meta {
+    position: absolute;
+    top: 28px; right: 28px;
+    text-align: right;
+    font-size: 10.5px;
+    color: #9aa5b1;
+    line-height: 1.6;
+    letter-spacing: 0.2px;
+  }
+  .corner-meta .brand {
+    font-weight: 600;
+    color: #5e6b78;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .corner-meta { top: 14px; right: 12px; font-size: 9px; }
+    .corner-meta .brand { font-size: 9.5px; }
+  }
+  header {
+    border-bottom: 3px solid #1f6feb;
+    padding-bottom: 20px; margin-bottom: 28px;
+  }
+  header .kicker {
+    color: #1f6feb;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5e6b78;
+    letter-spacing: 1px;
+  }
+  .meta { color: #5e6b78; font-size: 14px; }
+  .meta strong { color: #1f6feb; font-weight: 600; }
+
+  .tldr {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border-left: 4px solid #1f6feb;
+    border-radius: 10px;
+    padding: 20px 26px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .tldr h2 {
+    margin: 0 0 12px; font-size: 13px;
+    color: #1e40af; text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 700;
+  }
+  .tldr ul {
+    margin: 0; padding-left: 20px;
+    font-size: 15px; color: #1f2933;
+    line-height: 1.75;
+  }
+  .tldr li { margin-bottom: 6px; }
+  .tldr li::marker { color: #1f6feb; }
+  .tldr-hint {
+    font-size: 11px; color: #5e6b78;
+    font-weight: 400; text-transform: none;
+    letter-spacing: 0; margin-left: 4px;
+  }
+  .tldr-jump {
+    color: inherit; text-decoration: none;
+    border-bottom: 1px dashed rgba(31, 111, 235, 0.35);
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .tldr-jump:hover {
+    color: #1f6feb;
+    border-bottom-color: #1f6feb;
+    border-bottom-style: solid;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #ffffff; border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h3 {
+    margin: 0 0 14px; font-size: 13px; color: #5e6b78;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 14px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: #5e6b78; }
+  .stat-row .value {
+    font-weight: 600; color: #1a1a1a; font-variant-numeric: tabular-nums;
+  }
+  .stat-row .value.hi { color: #1f6feb; }
+
+  .hot-kw { margin-top: 2px; }
+  .hot-kw-chart {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .hot-kw-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .hot-kw-row .kw-name {
+    color: #5e6b78; font-weight: 500;
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hot-kw-row .bar-track {
+    background: #fef3e2; border-radius: 4px;
+    height: 14px; overflow: hidden; position: relative;
+  }
+  .hot-kw-row .bar-fill {
+    background: linear-gradient(90deg, #fb923c, #ea580c);
+    height: 100%; border-radius: 4px;
+    min-width: 2px;
+  }
+  .hot-kw-row .kw-count {
+    color: #c2410c; font-weight: 700;
+    text-align: left; font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topics-section h2 {
+    margin: 8px 0 16px; font-size: 18px; color: #1a1a1a;
+    border-left: 3px solid #1f6feb; padding-left: 12px;
+  }
+  .topic {
+    background: white; padding: 22px 24px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 14px;
+    border-left: 4px solid #1f6feb;
+    scroll-margin-top: 20px;
+  }
+  .topic:target {
+    box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.25);
+    animation: t-flash 1.6s ease-out;
+  }
+  @keyframes t-flash {
+    0%   { background: #ebf3ff; }
+    100% { background: white; }
+  }
+  .topic-meta {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: #5e6b78; margin-bottom: 10px;
+  }
+  .topic-meta .author { font-weight: 600; color: #1a1a1a; }
+  .topic-meta .source {
+    color: #1f6feb; font-size: 12px;
+    background: #ebf3ff; padding: 2px 8px; border-radius: 4px;
+  }
+  .topic-title {
+    font-size: 17px; font-weight: 600; color: #1a1a1a;
+    margin: 6px 0 12px; line-height: 1.45;
+  }
+  .topic-content {
+    white-space: pre-wrap; word-wrap: break-word;
+    font-size: 15px; color: #2d3748;
+  }
+  .topic-content mark, .topic-title mark {
+    background: linear-gradient(transparent 55%, #fde68a 55%);
+    color: inherit; padding: 0 1px;
+    font-weight: 600;
+  }
+  .topic-foot {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed #e5e7eb;
+    display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .kw-tags { flex: 1; min-width: 0; }
+  .kw-tag {
+    display: inline-block; background: #fff4e5; color: #c2410c;
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; margin: 2px 4px 2px 0;
+    font-weight: 500;
+  }
+  .origin-link {
+    font-size: 12px; color: #1f6feb; text-decoration: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .origin-link:hover { text-decoration: underline; }
+  .empty {
+    background: white; padding: 70px 40px; text-align: center;
+    color: #5e6b78; border-radius: 10px; font-size: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .empty .icon { font-size: 42px; margin-bottom: 14px; opacity: 0.35; }
+  footer {
+    margin-top: 50px; padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+    color: #9aa5b1; font-size: 12px; text-align: center; line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    body { padding: 24px 16px; }
+  }
+  @media print {
+    body { background: white; max-width: none; padding: 20px; font-size: 12px; }
+    .topic, .summary-grid .card, .empty { box-shadow: none; border: 1px solid #e5e7eb; }
+    .topic { page-break-inside: avoid; }
+  }
+  /* Barry RS 首页标识：48px 方块，蓝底 + 1px 白色内描边，点击回主站首页 */
+  .barry-rs-home { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+    width:48px; height:48px; flex:none; background:#1B34E8; color:#fff; text-decoration:none;
+    box-shadow:inset 0 0 0 1px #fff; line-height:1; border-radius:2px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .barry-rs-home:hover { box-shadow:inset 0 0 0 2px #fff; }
+  .barry-rs-home .brs-top { font-size:8px; font-weight:600; letter-spacing:0.12em; text-indent:0.12em; }
+  .barry-rs-home .brs-bot { font-size:18px; font-weight:800; letter-spacing:0.04em; margin-top:3px; }
+  header .barry-rs-home { margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="corner-meta">
+  <div class="brand">from BarryYJJ &nbsp;|&nbsp; 🌋 Token燃烧</div>
+  <div>v4.3 &nbsp;·&nbsp; 2026-12-06 14:30:36</div>
+  <div>仅供研究参考 &nbsp;·&nbsp; 不构成投资建议</div>
+</div>
+<header>
+  <a class="barry-rs-home" href="https://barryai.cn/" aria-label="返回 Barry RS 首页" title="返回 Barry RS 首页"><span class="brs-top" aria-hidden="true">BARRY</span><span class="brs-bot" aria-hidden="true">RS</span></a>
+  <div class="kicker">今天在涨什么</div>
+  <h1>2026-12-06 午间 AI 简报</h1>
+  <div class="meta">
+    覆盖时段 <strong>2026-12-06 10:00</strong> &nbsp;→&nbsp; <strong>2026-12-06 14:30</strong>
+  </div>
+</header>
+
+<div class="summary-grid">
+  <div class="card">
+    <h3>本期数据</h3>
+    <div class="stat-row"><span class="label">扫描帖数</span><span class="value">19</span></div>
+    <div class="stat-row"><span class="label">AI 命中</span><span class="value hi">11 条</span></div>
+    <div class="stat-row"><span class="label">命中率</span><span class="value">57.9%</span></div>
+    <div class="stat-row"><span class="label">时间窗</span><span class="value">4 小时</span></div>
+
+  </div>
+  <div class="card">
+    <h3>今日热词 Top 8</h3>
+    <div class="hot-kw"><div class="hot-kw-chart"><div class="hot-kw-row"><span class="kw-name">OpenAI</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">Anthropic</span><div class="bar-track"><div class="bar-fill" style="width:80%"></div></div><span class="kw-count">4</span></div><div class="hot-kw-row"><span class="kw-name">华为</span><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">谷歌</span><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">AI</span><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">大模型</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">英伟达</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">GPU</span><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><span class="kw-count">2</span></div></div></div>
+  </div>
+</div>
+
+<div class="tldr">
+  <h2>今日要点 <span class="tldr-hint">· 点击跳到原帖</span></h2>
+  <ul><li><a class="tldr-jump" href="#t-14425184425142822">OpenAI、Anthropic将后量子密码迁移提前至2027年上半年，安全改造按下快进键，三未信安、国芯科技迎来需求催化</a></li><li><a class="tldr-jump" href="#t-22258412251242141">AI硬件最怕客户只剩一个能赚钱：若其他大模型削减训练，Anthropic议价权上升，英伟达、AMD面临订单与估值双重压力</a></li><li><a class="tldr-jump" href="#t-22258412258425211">阿里、美团入股湖北星辰，近50亿元融资加码2.5D/3D先进封装，国产算力竞赛从芯片卷到封装</a></li><li><a class="tldr-jump" href="#t-45548215541558858">比特币较高点跌67%、单日多头清算36.2亿美元，AI密码风险尚非即时威胁，杠杆已先替恐慌买单</a></li><li><a class="tldr-jump" href="#t-14425184425142482">英伟达估值真正要盯的是芯片出口合规，听证会热搜会退，订单受限风险才是硬伤</a></li></ul>
+</div>
+
+<div class="topics-section">
+  <h2>命中内容（按时间倒序）</h2>
+  <div class="topic" id="t-55521485512224814">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 14:27 · 👁 31</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">再重申三未信安投资机会（周一晚...</div>
+  <div class="topic-content">再重申三未信安投资机会（周一晚就发过了）：
+
+OAI和A社罕见联合发布公告将提前自身系统的抗量子密码迁移工作，提前至2027年上半年，关键系统将更早完成！
+
+为什么选择三未信安？
+1、#公司拥有从自研密码芯片到模组，整机，解决方案等全套密码产品。收入稳步增长，整体毛利率高达70%以上。
+2、#公司是<mark>华为</mark>云首选密码合作伙伴，2025年云厂商收入1.05亿元，同比增长83.8%。
+3、#公司在抗量子领域已有订单斩获。三未信安4月发布发布#抗量子系列芯片，6月发布#抗量子密码资产治理与迁移平台 SecQuan。并在国家管网获得258万的抗量子计算密码技术研究与应用验证采购项目订单。
+
+我从2022年开始跟踪三未信安，非常了解这个公司情况，想深入交流请滴滴我[呲牙]</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">华为</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521485512224814" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425184452224552">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 14:25 · 👁 54</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【dcjsj】＃密码行业的处境...</div>
+  <div class="topic-content">【dcjsj】＃密码行业的处境可能比我们想的都要糟糕
+
+[玫瑰]近期密码行业增量信息密集，我们判断行业已经＃从“市场yy”推进到“真实威胁”，预示着＃产业级别重大变化
+
+⚡12月5日，<mark>Openai</mark>与<mark>Anthropic</mark>分别发表声明：过去几个月，两家在测试尚未发布的模型时，＃各自独立发现保护互联网的密码体系中存在弱点，并已向政府汇报；改弱点在底层数学里一直存在，目前不影响NIST的PQC标准，对公众不是即时威胁​​；这个发现与<mark>Anthropic</mark>此前的格密码论文无关；＃两家把自身系统迁移从原定的数年后提前到2027年上半年完成，关键系统更早，同时限制对密码学研究结果的访问。
+
+⚡<mark>谷歌</mark>宣布，自2027年3月15日起，Chrome将不再信任证书链中含ECDSA P-256（secp256r1）CA密钥的站点。另建议网站自身<mark>服务器</mark>密钥迁离P-256、启用X25519 MLKEM768混合密钥交换。
+
+⚡Mozilla正逐步淘汰使用P-256的证书，包括替换浏览器中依赖该曲线的组件；在混合密钥交换不可用时，Firefox将优先使用P-384而非X25519和P-256。
+
+[玫瑰]对于信息可以得出一些结论：
+1️⃣传统密码体系的RSA或ECC加密方法确实被<mark>AI</mark>发现了漏洞，而且是容易被<mark>大模型</mark>攻击的漏洞。
+2️⃣目前看，尽快升级至抗量子密码体系是靠谱的，<mark>AI</mark>和量子计算不能对PQC造成有效威胁。
+3️⃣网络巨头<mark>AI</mark>巨头率先加速密码迁移，表明事情已经极度紧迫，原先预期4-5年内慢慢迁移的过程甚至要压缩到半年内。
+
+[玫瑰]因此，我们看好两个方向：
+1️⃣能够改造当前固化算法硬件，具备自研能力的密码硬件与设备公司。
+2️⃣具备抗量子密码迁移能力的公司，并能提供密码敏捷性、热插拔部署的公司，为后续算法持续升级迭代做准备
+
+[庆祝]建议关注：
+密码设备：三未信安、电科网安、国芯科技等
+密码算法：格尔软件、吉大正元、信安世纪等
+量子相关：国盾量子、国仪公司、频准激光、禾信仪器、普源精电、科大国创、国富量子等
+
+dcjsj lyx</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">大模型</span><span class="kw-tag">服务器</span><span class="kw-tag">谷歌</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425184452224552" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521485512221284">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 14:23 · 👁 72</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【周度思考 06】12月FOM...</div>
+  <div class="topic-content">【周度思考 06】12月FOMC例会前瞻：鹰派加息（20261206）
+
+国庆节后两个月整，市场全面risk off，但不同资产的主次矛盾不尽相同。下周四凌晨将发布12月FOMC决议，下述思考，供参考：
+
+① 12月例会或可被定性为“鹰派加息”。
+
+其一，会议声明对增长、就业和通胀的描述或延续10月FOMC例会，经济强劲和充分就业背景下，政策更关注通胀风险。
+
+其二，点阵图上修。9月点阵图的中位数指引2027年hold，但众数指引加息1次（8票）。12月点阵图的中位数或指引2027年加息1次，部分成员或支持加息2次（票数或小于等于8）；12月点阵图或是近期成员鹰派发言的一次确认；
+
+其三，Warsh发言中对经济的描述或是照本宣科，重点关注其对金融条件的描述——是否具有限制性（tighter but not tight），以及是否保留“还需要行动”等指引，据此可判断沃什在点阵图中的位置。
+
+②12月例会或难言“鹰派达峰”，除非指引2027年加息2次，或后续出现尾部风险事件。
+
+如果12月指引2027年加息1次，或在2027年3月落地。然而，3月之前能否确立经济和核心PCE通胀的“顶部”，尚未可知。如果不能确认，3月点阵图或仍要上修利率指引。
+
+虽然市场已将终点利率定价到475-500bp——领先于联储，但美联储的行动仍会推动市场进一步定价加息。
+
+③从双重使命出发，直到核心通胀达峰之前，建议将美联储政策看的偏鹰一些。
+
+短期言而，实时预测显示，11月核心通胀数据仍会反弹。中期而言，核心PCE通胀2025年中以来的反弹趋势仍未看到拐点，能源的二次传导、工资结构性上涨压力、<mark>AI</mark>通胀的扩散、特朗普新301关税，都是2027年核心通胀粘性的来源。
+
+油价的基数效应推动明年3月后总体通胀回落已有共识，但核心通胀的拐点或略滞后。所以，明年3月例会仍存在不确定性。
+
+增长和就业的下行风险，投资者讨论较多，但联储内部则少有谈及。明年二季度之前能否确认周期的“顶点”，以平衡通胀风险，有待观察。其一，目前<mark>AI</mark>链降温的证据主要发生在美国以外；其二，2027年资本开支增速仍高，尤其是上半年；其三，就业市场更滞后。
+
+④金融条件仍不具有限制性，Warsh put的条件仍然不充分。在当前经济背景下，或许应等到标普500调整幅度达到20pct，才可讨论Warsh put的可能性。
+
+⑤重申联储加息的基准假设：“上半场”加息3-4次（2026Q3-2027Q2），前3次确定性较高，明年Q2的第4次或存在分歧；2027年下半年会否启动下半场加息，<mark>AI</mark>仍是主要“变量”——Hold（或放缓）是基准假设，但风险偏向于加息。
+
+⑥市场观点：直到市场能（暂时）确认加息的终点，才是Fed Pivot。原因可以是核心通胀顶部的确立，也可以是尾部事件冲击。
+
+9月加息以来，市场定价的加息次数基本在3-5次震荡。所以，上半场加息的定价已经较为充分。后续落地期间，短端利率上行，美债曲线熊平，10y长端利率突破前高需要定价5次以上加息。
+
+中选后，美元明显偏强，目前处于2023-2024年High（er）for Longer时期101-106震荡区间的上半部分。技术上看，104以上属于对过去一年半上行趋势的突破，且已略偏离基本面定价的合理水平。个人理解，或许与中选结果有关，参考2024年10月-2025年1月特朗普交易期间的强美元。如果跨年前后美元出现技术上收敛，则是对该逻辑的验证。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521485512221284" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258412251242141">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 13:34 · 👁 241</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">周五其实ANT还是继续上涨的，...</div>
+  <div class="topic-content">周五其实ANT还是继续上涨的，独立于市场整体下跌行情，并且实现了7连涨并创出新高。
+
+目前看<mark>OpenAI</mark>出现ARR增速停滞以及融资困难，可能会强化ANT的领先地位。
+
+并且如果其他<mark>大模型</mark>因为商业模式暂时无法跑通可能会削减训练花费，弱化硬件企业的议价能力（因为变成了ANT一家依赖目前跑通的编程独强的情况，而硬件企业则需要它的采购订单，ANT目前同时租赁或使用<mark>英伟达</mark>、<mark>AMD</mark>的<mark>GPU</mark>、<mark>谷歌</mark>的<mark>TPU</mark>和亚马逊Trainium，在其他<mark>大模型</mark>企业经营困难无法租赁更多的<mark>算力</mark>的情况下，它对于硬件企业的议价能力得到增强）。
+
+但这对于<mark>AI</mark>整体的生态并非好事，因为只有更多的百花争艳的情况才能让下游<mark>大模型</mark>和生态链更快的跑通更多的领域。
+
+所以现在硬件企业应该更多的扶持<mark>OpenAI</mark>等其他<mark>大模型</mark>企业（可以考虑入股注资等方式给于支持），对其他<mark>大模型</mark>企业降价扶持以制约ANT的垄断地位。
+
+其实现在的逻辑是，ANT本身强大是好事也是坏事，最好的情况应该是下游有更多的领域商业模式跑通，而不仅仅只是停留在编程上。
+
+还有硬件企业不要再玩饥饿游戏了，如果只有ANT一家跑通编程，那么硬件企业目前的估值显然存在巨大的泡沫。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">OpenAI</span><span class="kw-tag">大模型</span><span class="kw-tag">英伟达</span><span class="kw-tag">GPU</span><span class="kw-tag">TPU</span><span class="kw-tag">AMD</span><span class="kw-tag">算力</span><span class="kw-tag">谷歌</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258412251242141" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548215541558858">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 13:22 · 👁 297</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🚨比特币较历史高点暴跌 67%...</div>
+  <div class="topic-content">🚨比特币较历史高点暴跌 67%，下面是事件背后的真实情况：
+😨尽管美国相关机构并未发现比特币面临迫在眉睫的威胁，但<mark>AI</mark> 相关风险的恐慌情绪还是引发市场踩踏。
+💥单日杠杆多头清算规模高达36.2 亿美元。
+📤ETF 流出资金当中，大约 40% 来自对冲基金了结交易，并不代表这些机构彻底放弃比特币。
+📊比特币当前价格相较 200 周均线的偏离程度，已经超过 2022 年熊市底部时期。
+📈如果价格向 200 周均线修复反弹，潜在上行空间，大约是再度重演 2022 式完整暴跌下行空间的两倍。
+💡市场把一项长期风险当成了即刻爆发的危机，再加上强制平仓抛售，最终酿成这轮大跌。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548215541558858" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258412258118812">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 11:51 · 👁 417</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>Anthropic</mark>和 Open...</div>
+  <div class="topic-content"><mark>Anthropic</mark>和 <mark>OpenAI</mark> 周六表示，为了应对当前互联网安全标准中新发现的漏洞，他们将加快系统向后量子密码学标准的迁移，目标是在 2027 年上半年末完成。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258412258118812" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425184425885252">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 11:50 · 👁 440</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">中国顶级基金经理在经历痛苦的​...</div>
+  <div class="topic-content">中国顶级基金经理在经历痛苦的​​逆转后，转向<mark>人工智能</mark>以外的领域</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425184425885252" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425184425142822">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 11:14 · 👁 446</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【浙商计算机】<mark>OpenAI</mark>和A...</div>
+  <div class="topic-content">【浙商计算机】<mark>OpenAI</mark>和Antrhopic联合申明表示将提前完成后量子密码迁移工作
+
+<mark>OpenAI</mark>与<mark>Anthropic</mark>在测试未发布模型的过程中，各自发现现有互联网密码体系存在底层数学层面的固有弱点。该问题不会影响NIST后量子密码标准，不会对公众造成即时安全威胁。两家机构已将相关发现上报美国政府，并配合开展相关管控工作，同时对相关研究内容、技术方法和发现时间线进行保密管控。
+
+<mark>OpenAI</mark>与<mark>Anthropic</mark>明确响应美国政府推进后量子密码迁移的相关要求，调整自身系统改造计划。两家企业将原有数年的迁移周期提前，计划在2027年上半年完成自有系统的后量子密码迁移，核心系统的迁移工作将更早完成落地。
+
+两家机构会持续对模型密码学能力开展测试，并强化商用及内部模型的安全防护机制，规避模型被用于研发密码攻击手段的风险。同时倡议行业机构遵循相关部门指引，推进自身后量子密码体系的迁移与升级工作。
+
+投资建议：三未信安（具备从抗量子芯片到解决方案全套产品）、国芯科技（拥有多款抗量子芯片）、网宿科技（网络安全业务占毛利润70%）、绿盟科技、深信服等
+
+风险提示：模型安全监管落地及后量子迁移进度存在不确定性。
+
+欢迎联系浙商计算机刘雯蜀团队</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425184425142822" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258412258425211">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 11:13 · 👁 448</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【东吴电子陈海进】先进封装获资...</div>
+  <div class="topic-content">【东吴电子陈海进】先进封装获资本加持：湖北星辰引入阿里美团战略股东，同步布局中试与量产
+
+📢 新闻：
+2026年11月30日，湖北星辰技术完成工商变更，阿里旗下杭州灏星、美团旗下汉海信息，以及北极雄芯、吉利资本、力合算芯创投等成为新增股东。本轮增资为公司近50亿元A轮融资的组成部分。公司重点布局2.5D、3D先进封装及异构集成，一、二期中试平台合计投资超70亿元，规划2027年一季度达产；另投资250亿元建设先进封装产业化基地。
+
+📌 具体说明：
+1️⃣ 互联网及产业资本加速布局先进封装。 阿里、美团等互联网平台与吉利资本、专业创投机构同步入股，反映出产业资本对<mark>AI算力</mark>基础设施及先进封装长期发展空间的关注，有望为工艺研发和产能建设提供资金支持。
+2️⃣ 2.5D/3D先进封装工艺加速成熟。 星辰技术已为近30款高性能芯片完成中试流片，并为35项国产封装设备、11类专用材料提供验证服务。随着Chiplet及异构集成需求提升，高密度互连、先进键合及封装材料需求有望持续增长。
+3️⃣ 中试与量产平台双线推进，国产先进封装产能持续扩张。 公司中试平台规划月产能2万片晶圆，预计2027年一季度达产；产业化基地两期建成后规划月产能8万片，一期计划2028年内实现满产，推动先进封装由工艺验证向规模化量产延伸。
+
+🛎️ 观点重申：
+<mark>AI算力</mark>持续升级推动芯片向高带宽、高集成度及异构集成发展，2.5D/3D先进封装有望加速渗透。星辰技术大额融资及产能扩张反映出产业资本对先进封装赛道的持续投入，国产先进封装产业链有望受益，重点关注封装制造、设备及材料环节。
+
+📕 相关标的：
+先进封装制造：#盛合晶微 #长电科技 #通富微电 #甬矽电子 #汇成股份
+先进封装设备：#芯碁微装 #拓荆科技 #北方华创 #芯源微 #盛美上海 #华海清科
+封装材料：#安集科技 #鼎龙股份 #华海诚科 #雅克科技
+
+⚠️风险提示：先进封装扩产进度、良率爬坡不及预期等
+🎁东吴电子：陈海进/刘玥娇</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258412258425211" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425184425142482">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 11:13 · 👁 447</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">过去 24小时的一些讨论点
+
+...</div>
+  <div class="topic-content">过去 24小时的一些讨论点
+
+🔍<mark>英伟达</mark>听证细节流出，花边之外真正的风险在哪？
+围绕<mark>英伟达</mark>（<mark>NVDA</mark>）国会闭门听证的笔录与媒体报道在周末继续发酵，但市场正在把 “吸睛花边” 和 “实质出口合规风险” 拆分开定价。
+闭门证词披露了哪些新细节？彭博报道及流出的众议院闭门听证笔录显示，黄仁勋确认自己在 2026 年初就已看到芯片转运至中国的证据，并提到与特朗普联系时使用 Messenger。
+报道还指，黄仁勋在众议院作证时承认 Alice Huang 在中国期间曾有机会在无人看管下接触其电子设备（并披露两人在中国有过亲密关系），而他后来向参议员 Kennedy 作证时曾称其未接触设备。此外，有国安背景人士在公开点评中指出听证笔录第 137 页出现耐人寻味的口误（仅见摘要提示，未见全文）。
+多空看法：抓花边，还是盯出口？
+淡化派看法：设备放床头等说法本周早些时候已在彭博和 AOL 见报，属于媒体翻炒旧闻；跨国高管赴华通常使用备用机并默认存在监控。特朗普周五也已表态称未在证词中看到犯罪行为、希望黄仁勋尽快 “回去工作”。
+谨慎派看法：私人细节只是幌子，真正可能伤及订单和估值的仍是芯片出口流向的事实链条。另有知名投资人 Gavin Baker 周末连续公开表态力挺，称涉事 16 张 A800 属拜登政府规则下合法售华，仅占美国前沿集群<mark>算力</mark>的 0.001%；并警告华盛顿对华鹰派过去一年的强硬限制，正让<mark>华为</mark>在 <mark>AI</mark> 硬件上越来越有可能在美国实验室实现递归自我改进（RSI）之前追上<mark>英伟达</mark>。
+华盛顿政治博弈：反而帮<mark>英伟达</mark>解围？市场焦点已延伸至即将到来的听证会与美国商务部长 Lutnick 的去留。有观点猜测 Lutnick 在两党均不讨喜，可能像前例一样在听证前被体面请辞；但反方认为，目前内阁无人轻易离场，参议院也难通过新人选。
+更有买方指出，如果风波演变成 “特朗普政府对决国会鹰派” 的政治拉锯，反而是黄仁勋相对有利的局面 —— 因为美国商务部工业与安全局（BIS）此前并未封禁 MegaSpeed，<mark>英伟达</mark>有空间主张交易合规、且监管方早就知情。另有基于博弈论的外部观察将整起事件比作 “囚徒困境”，认为各方为自保而互相甩锅可能在明年 1 月迎来高潮（上述政局走向均属市场推演，需待听证推进验证）。
+⚖️CoreWeave 公开稳军心，<mark>GPU</mark> 租赁为何冷热断层？
+<mark>算力</mark>基建股重挫之后，周末一则公开安抚声明和马斯克对租卡价格的表态，让市场重新审视<mark>算力</mark>租赁的信用底座与供需分层。
+CoreWeave（CRWV）公开稳信心，债市与股市视角割裂。
+CRWV 周五收跌 12.23% 至 47.94 美元（跌 6.68 美元），周末官方账号罕见发出 CFO Nitin Agrawal 的公开声明，试图证明公司融资链条稳健。
+买方对此态度偏冷，认为公司正 “加班加点对外自证融资安全”。核心质疑在于：部分融资靠的是 <mark>Meta</mark> 信用背书，但执行风险仍在 CoreWeave 身上，眼下真正要看的是它何时能顺利定价新的 DDTL 5.0 融资额度。面对 “CEO 应该自掏腰包买股票” 的呼声，更有空头直言，机构只买债不碰股，正说明市场担心股权价值被稀释甚至清零。
+马斯克点出 <mark>GPU</mark> 租赁冷热断层。马斯克周末公开称，SpaceX 观察到配备高速网络互联的大规模 <mark>GPU</mark> 集群租赁价正在大幅上涨，但 5000 卡以下、对网速要求不高的中小集群租金正在下跌；同时强调自家仍在急寻 <mark>AI</mark>/SI <mark>算力</mark>用于 Grok 推理。
+不过，不少买方认为这与上周口风如出一辙，有替<mark>算力</mark>需求喊单的意味，也有人调侃行业口中的 “大集群” 门槛似乎已从 10 GW 降格到 10 MW 级别。即便按其口径理解，也侧面印证了零散中小<mark>算力</mark>已进入降价通道，只有顶级互联集群还握有议价权。
+📉加密恐慌指数跌到 2 分，后量子迁移提速会拖累美股吗？
+加密市场情绪跌至冰点，伴随头部 <mark>AI</mark> 实验室骤然提前后量子安全改造时间表，投资者开始争论这是抄底良机，还是会向美股外溢的去杠杆导火索。
+恐慌创纪录，后量子迁移提前至 2027 年上半年。
+CoinMarketCap 加密恐惧与贪婪指数跌至 2/100，创有记录以来最低。
+更受关注的是，Cloudflare 密码学专家 Bas Westerbaan 援引公开表态指出，<mark>Anthropic</mark> 与 <mark>OpenAI</mark> 正激进地把自身系统向后量子安全（PQ）迁移的进度从 “数年后” 提前到 2027 年上半年，关键系统更早完成。尽管此前坊间散播的量子破解传闻备受诟病，但两大 <mark>AI</mark> 龙头实质性提速，让加密资产的长期安全阴影难以迅速散去。
+多头看法（短线均值回归）：有空头坦言周四已提前回补部分 IBIT 空单，认为量子破解在当下仍属理论，且 Solana、Hyperliquid 等主流生态正推进在 2027 年一季度前迁移至 PQC；情绪极端下存在反抽机会，若要做多，更倾向押注有真实收入的协议（买方乐观估算 HYPE 到 2028 年有望做到 80 亿美元收入，属非官方测算）。
+空头看法（信仰退潮与外溢隐患）：反方直指大量散户与杠杆账户已在连番爆仓中永久离场，比特币靠的是共识而非刚需，一旦 “必涨” 预期反转为 “连涨即卖”，新买盘很难接续。
+更令部分宏观投资者不安的是跨资产传导：约 2 万亿美元、叠加杠杆和跨资产质押的加密盘子已缩水到约 8000 亿美元，如果其中数千亿美元被用来撬动美股杠杆，抛压可能外溢到权益市场。不过另一派相对淡定，认为美股有现金流与营收兜底（98% 的加密资产没有），目前外溢仍属可控，即便去杠杆砸出低点也有增量资金愿意承接。
+📈<mark>谷歌</mark> <mark>Gemini</mark> 4 Neon 放量很快，股价为何仍 “不买账”？
+<mark>谷歌</mark>（GOOGL）甩出一组相当亮眼的 <mark>AI</mark> 增长数据，但资本市场却走出 “利好越多、股价越淡定” 的尴尬走势。
+<mark>Gemini</mark> 4 Neon 与订阅数据全面提速。<mark>谷歌</mark> CEO Sundar Pichai 公开披露，<mark>Gemini</mark> 4 Neon 上线两周以来，API 累计 Token 调用量已突破 100 万亿（100T），达成速度比此前任何一代模型快 50%；旗下 Antigravity 日活用户（DAU）增长超过 60%+ 且仍在走高；自 <mark>Gemini</mark> 4 发布以来，Google <mark>AI</mark> Ultra 付费订阅量已翻倍以上。
+为何出现 “好消息不涨”？市场开始把<mark>谷歌</mark>比作早年的亚马逊 ——<mark>AI</mark> 进展越亮眼，股价越无动于衷甚至走弱。买方认为，核心拖累仍在于搜索主业的负面新闻持续发酵，资金担心旧现金牛承压速度盖过新业务放量。不过在估值回落后，也已有部分投资者开始趁低分批吸筹。
+🧮<mark>MiniMax</mark> 下一代主力模型要等到 2027 年底，<mark>算力</mark>账本怎么算？
+周末还有两条关于模型研发节奏与真实<mark>算力</mark>消耗的业内补充，直接关系到国产芯片替代进度与全球<mark>算力</mark>需求的底层假设。
+<mark>MiniMax</mark> M4 暴涨后的冷水：下一代主力要等近两年。彭博此前报道 <mark>MiniMax</mark> 发布适配国产芯片的 M4 模型（公告口径 2.7 万亿参数）后，其股价一度飙升 48%。
+但据本周刚与管理层交流的一线买方转述，本次推出的约 3 万亿参数 M4 之后，公司直到 2027 年四季度（Q4&#x27;27）才会推出下一代主力系列模型（目标完全基于国产硬件训练，参数预计 5–7 万亿），在此之前只会陆续发布 M4 的轻量 Flash 版本。结合此前调研提及的约 70% <mark>算力</mark>位于海外、缺乏<mark>英伟达</mark> <mark>GPU</mark> 导致迭代放缓，以及 2027 年 6 月面临可转债回售节点，市场对其高估值能否靠国产硬件节奏撑住持谨慎态度（以上属一线调研转述，非公司正式指引）。
+重算 <mark>Anthropic</mark> 的 “低<mark>算力</mark>” 账本。针对此前 <mark>Anthropic</mark> 联创称多数前沿 <mark>Claude</mark> 模型<mark>训练算力</mark>低于 1e26 FLOPs 的表态，有技术向卖方补充指出，业内皆知 Opus 本身不是超大参数模型，真正吞掉海量<mark>算力</mark>的是用来生成合成数据的 “教师模型（teacher model）”，而这部分开销大概率没有算进单次训练统计里。换言之，仅凭单预训练 FLOPs 下结论，很容易低估前沿实验室对芯片的真实胃口。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">MiniMax</span><span class="kw-tag">OpenAI</span><span class="kw-tag">Claude</span><span class="kw-tag">Gemini</span><span class="kw-tag">训练算力</span><span class="kw-tag">Meta</span><span class="kw-tag">NVDA</span><span class="kw-tag">英伟达</span><span class="kw-tag">GPU</span><span class="kw-tag">谷歌</span><span class="kw-tag">华为</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425184425142482" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521485521452544">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-06 11:13 · 👁 453</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">周末舆情热度：
+
+① 自主可控...</div>
+  <div class="topic-content">周末舆情热度：
+
+① 自主可控/<mark>华为</mark>链等——<mark>华为</mark>全球创新产品发布会定档12月10日，八大全场景新品将同场亮相；<mark>昇腾</mark>开源软件大会将于2026年12月12日在北京举办，<mark>昇腾</mark>AI4S：<mark>AI</mark>解码生命机制论坛同步举行；（<mark>华为</mark>链/华胜天成、利和兴、中国长城、科思科技、四川长虹、众诚科技、麒麟信安、拓维信息、利扬芯片等；AI4S/志特新材、并行科技等）
+
+② 信息安全/量子科技——工信部量子信息标准化技术委员会发布通知，任命4个工作组的组长、副组长，任期五年，量子信息标准体系建设提速；（大唐电信、志特新材、格尔软件、电科网安、神州信息、三未信安、麒麟信安等）
+
+③ 机器人/特斯拉FSD——特斯拉FSD将落地中国市场，定位L2级辅助驾驶；（机器人/利和兴、科思科技、众诚科技、长华集团、利扬芯片、诚迈科技等；特斯拉FSD/浙江世宝、万集科技、豪恩汽电、宜通世纪等）
+
+④ 光刻机/新凯来——Match法案进入关键节点，预计12月中旬进行表决；新凯来聚焦半导体精密光刻装备研发，是国内光刻设备赛道重要的自主创新主体，在先进光刻技术国产化进程中具备标志性意义。（新莱应材、利和兴、波长光电、蓝英装备、张江高科等）
+
+⑤ 珠海航展——12月7日至13日中国航展倒计时，本届时值航展30周年，也是历届商业航天最强一届，空、天、海、陆重器即将亮相！超3000件重器参展；（科思科技、中航沈飞、中航光电、光启技术、大立科技、中船应急等）</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">华为</span><span class="kw-tag">昇腾</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521485521452544" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div>
+</div>
+
+</body>
+</html>
