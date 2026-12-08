@@ -17,6 +17,7 @@
 
   // 类型 -> 键盘键。顺序即筛选条顺序。
   var CATEGORY_KEYS = {
+    "highlights": "K",
     "voices": "X",
     "leaderboards": "B",
     "tech-news": "N",
