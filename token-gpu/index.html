@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/favicon.svg?v=20261203" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png?v=20261203" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261203">
-<link rel="stylesheet" href="assets/app.css?v=20261104-comparison-thin-dark-20261122">
+<link rel="stylesheet" href="assets/app.css?v=20261208-fit1">
 <script src="/theme/barry-theme.js"></script>
 <style>
 .hero__sig { margin: 0; color: rgba(255,255,255,.82); font-weight: 700; letter-spacing: .08em; }
@@ -18,11 +18,10 @@
 @media (max-width: 480px) { .header-tf { font-size: 1.3rem; } }
 .hero__sig { margin-top: .6rem; font-size: .8rem; letter-spacing: .02em; }
 /* 2026-12-02 对外版：口径、新鲜度、方法论等内部说明不公开显示（脚本仍照常填充，只是不显示） */
-#comparison-base-help, #comparison-status, #comparison-caption, .otpi-note, .panel__status, #rates .panel__desc, .runtime-status, #method, .key-nav a[href="#method"] { display: none !important; }
-#comparison .controls, #comparison-help { display: none !important; }
-/* 2026-12-03：对照图的图例和说明放到图下方 */
+#comparison-base-help, .otpi-note, .panel__status, #rates .panel__desc, .runtime-status, #method, .key-nav a[href="#method"] { display: none !important; }
+#comparison .controls { display: none !important; }
+/* 2026-12-03：对照图的图例放到图下方。2026-12-08：图下方的读数、说明、来源已从页面移除，图例只留色块 + 指数名 */
 #comparison .comparison-legend { margin: .75rem 0 0; }
-.comparison-desc-below { margin: .75rem 0 0; }
 /* 2026-12-03：蓝色页头和主视觉改成用量看板的深蓝制图网格风格 */
 .site-header, .hero { background-color: #1123a6; background-image: linear-gradient(rgba(255,255,255,.085) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.085) 1px, transparent 1px); background-size: 24px 24px; }
 .site-header { border-bottom: 1px solid rgba(255,255,255,.28); }
@@ -36,6 +35,10 @@ html[data-theme="dark"] .site-header, html[data-theme="dark"] .hero { background
 /* 已填写过信息（解锁后）：不再显示公开预览，只留“已解锁 · 重置”一行 */
 html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #access-preview, html[data-barry-unlocked] #access-trend { display: none !important; }
 .fold-btn { display: none; }
+.nebius-chart { position: relative; min-width: 320px; }
+.nebius-chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.nebius-tip { position: absolute; top: 8px; z-index: 3; display: grid; gap: 2px; min-width: 170px; padding: 6px 8px; border: 1px solid var(--border); background: var(--paper, #fff); font: 12px/1.45 var(--font-mono); pointer-events: none; }
+html[data-theme="dark"] .nebius-tip { background: #141830; color: #E8EBF7; }
 @media (max-width: 600px) {
   .fold-btn { display: block; width: 100%; min-height: 44px; margin-top: .5rem; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
   .panel.is-folded > :not(.panel__head):not(.fold-btn) { display: none !important; }
@@ -57,8 +60,9 @@ html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #acces
   </div>
   <nav class="key-nav" aria-label="仪表盘分区导航">
     <a href="#token" data-key="t"><kbd>T</kbd> TOKEN</a>
-    <a href="#otpi" data-key="i" id="nav-otpi" hidden><kbd>I</kbd> OTPI</a>
     <a href="#ornn" data-key="o"><kbd>O</kbd> ORNN</a>
+    <a href="#otpi" data-key="i" id="nav-otpi" hidden><kbd>I</kbd> OTPI</a>
+    <a href="#nebius" data-key="n"><kbd>N</kbd> NEBIUS</a>
     <a href="#gpu" data-key="g"><kbd>G</kbd> GPU</a>
     <a href="#rates" data-key="r"><kbd>R</kbd> RATES</a>
     <a href="#method" data-key="m"><kbd>M</kbd> METHOD</a>
@@ -94,7 +98,7 @@ html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #acces
     </div>
     <div class="kpi-row access__kpis" id="access-preview" aria-live="polite"><p class="loading-copy">正在加载最新读数…</p></div>
     <figure class="access__trend" id="access-trend" hidden>
-      <svg id="access-trend-svg" viewBox="0 0 320 96" preserveAspectRatio="none" role="img" aria-labelledby="access-trend-title" focusable="false"><title id="access-trend-title">Token 综合支出指数近 30 日走势</title></svg>
+      <svg id="access-trend-svg" viewBox="0 0 320 96" preserveAspectRatio="none" role="img" aria-labelledby="access-trend-title" focusable="false"><title id="access-trend-title">Ornn GPU B200 与 H200 近 90 日走势</title></svg>
       <figcaption id="access-trend-caption"></figcaption>
     </figure>
 
@@ -143,20 +147,14 @@ html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #acces
       </select>
       <p id="comparison-base-help" class="comparison-help">两种固定基期均须有当日实际价格，不自动替代。B300 本地可用历史始于2026-09-19；原图2026-05-31基准仍缺失，选择原图基期时暂不绘制其指数。</p>
     </div>
-    <p id="comparison-status" class="comparison-status" aria-live="polite"><span class="loading-copy">正在加载对照图…</span></p>
     <figure class="chart-figure">
-      <p class="comparison-help" id="comparison-help">点击图例开关曲线。窄屏可在图内横向滚动；悬停或点选数据点查看读数，键盘 Tab 进入曲线后用 ← / →、Home / End 切换实际观测。</p>
-      <div class="comparison-scroll" tabindex="0" role="region" aria-label="Token 与 GPU 对照图及图例，可横向滚动" aria-describedby="comparison-help">
+      <div class="comparison-scroll">
         <div class="comparison-canvas">
           <div id="comparison-chart"></div>
           <div id="comparison-legend" class="comparison-legend" role="group" aria-label="对照图曲线显示"></div>
         </div>
       </div>
-      <p id="comparison-readout" class="comparison-readout" aria-live="polite" aria-atomic="true">数据点读数显示于此。</p>
-      <figcaption id="comparison-caption">Token保留Silicon Data综合有效价格，不做归一化。GPU 指数 = 当日 USD/GPU-hour ÷ 同型号 Neo-cloud 在 2026-09-19 的实际价格 × 100；变动以该日为基准。仅展示 2026 年实际观测，缺失日断线，不插值、不前向填充；各线截止各自实际观测日。</figcaption>
     </figure>
-    <p id="comparison-description" class="panel__desc comparison-desc-below">Silicon Data Token 综合有效价格（左轴，USD / 1M tokens）与 Neo-cloud GPU 租赁价格指数（右轴，2026-09-19=100）。</p>
-    <p class="source-line">来源：Silicon Data · <a href="https://portal.silicondata.com/token-indexes-chart">Token 支出指数</a> · <a href="https://portal.silicondata.com/gpu-index-chart">Neo-cloud GPU</a>。<span id="comparison-source-base">当前基期：共同可用基期 2026-09-19=100。仅使用该日实际观测，无替代基期。</span>双轴均为线性刻度，单位不同；曲线交点不表示价格相等。</p>
   </section>
 
   <section id="token" class="panel" aria-labelledby="token-title" tabindex="-1" hidden data-gated>
@@ -188,13 +186,37 @@ html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #acces
     <p class="source-line">来源：<a href="https://www.silicondata.com/products/silicon-index">Silicon Data Token Indexes</a> · <a href="https://portal.silicondata.com/token-indexes-chart">原始图表</a></p>
   </section>
 
+  <section id="ornn" class="panel" aria-labelledby="ornn-title" tabindex="-1" hidden data-gated>
+    <div class="panel__head">
+      <h2 id="ornn-title">Ornn GPU <span class="unit-badge">USD / GPU-hour</span></h2>
+      <p class="panel__desc">Ornn 官方日度结算指数，保留五种硬件的原始型号名称与独立历史。</p>
+      <p class="panel__status" id="ornn-status" aria-live="polite"></p>
+    </div>
+    <div class="kpi-row" id="ornn-kpis" hidden style="display:none"></div>
+    <div class="controls">
+      <div class="range-control" role="group" aria-label="Ornn 时间范围">
+        <button type="button" class="range-btn" data-range="all">ALL</button>
+        <button type="button" class="range-btn is-active" data-range="90d">90D</button>
+        <button type="button" class="range-btn" data-range="30d">30D</button>
+        <button type="button" class="range-btn" data-range="7d">7D</button>
+      </div>
+      <div class="series-toggle" id="ornn-toggles" role="group" aria-label="Ornn 序列显示"></div>
+    </div>
+    <figure class="chart-figure">
+      <p class="swipe-hint">可横向滑动查看五张图表</p>
+      <div class="chart-scroll"><div id="ornn-chart" class="ornn-chart-row"></div></div>
+      <figcaption id="ornn-caption">正在加载图表…</figcaption>
+    </figure>
+    <p class="source-line">来源：<a href="https://www.ornn.com/">Ornn</a> · <a href="https://api.ornnai.com/api/gpu-types-free">Ornn 官方 GPU API</a></p>
+  </section>
+
   <section id="otpi" class="panel" aria-labelledby="otpi-title" tabindex="-1" hidden>
     <div class="panel__head">
       <h2 id="otpi-title">Ornn Token 价格指数（OTPI） <span class="unit-badge">USD / 1M tokens</span></h2>
       <p class="panel__desc">Ornn 官方日度结算指数：每个模型实验室付费生产模型按 Token 用量加权的混合价格，单位 USD/百万 Token。</p>
       <p class="panel__status" id="otpi-status" aria-live="polite"></p>
     </div>
-    <div class="kpi-row otpi-kpis" id="otpi-kpis" aria-live="polite"><p class="loading-copy">正在加载最新读数…</p></div>
+    <div class="kpi-row otpi-kpis" id="otpi-kpis" hidden style="display:none"></div>
     <div class="controls">
       <div class="range-control" role="group" aria-label="OTPI 时间范围">
         <button type="button" class="range-btn is-active" data-range="all">ALL</button>
@@ -216,28 +238,26 @@ html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #acces
       <a href="https://data.ornn.com/terms">使用条款</a></p>
   </section>
 
-  <section id="ornn" class="panel" aria-labelledby="ornn-title" tabindex="-1" hidden data-gated>
+  <section id="nebius" class="panel" aria-labelledby="nebius-title" tabindex="-1" hidden data-gated>
     <div class="panel__head">
-      <h2 id="ornn-title">Ornn GPU <span class="unit-badge">USD / GPU-hour</span></h2>
-      <p class="panel__desc">Ornn 官方日度结算指数，保留五种硬件的原始型号名称与独立历史。</p>
-      <p class="panel__status" id="ornn-status" aria-live="polite"></p>
+      <h2 id="nebius-title">Nebius 现货 GPU 价格 <span class="unit-badge">USD / GPU-hour</span></h2>
+      <p class="panel__desc">Nebius 官网公布的 Preemptible（可被抢占）实例现货价，随供需每小时变动。</p>
     </div>
-    <div class="kpi-row" id="ornn-kpis" aria-live="polite"><p class="loading-copy">正在加载最新读数…</p></div>
+    <div class="kpi-row" id="nebius-kpis" hidden style="display:none"></div>
     <div class="controls">
-      <div class="range-control" role="group" aria-label="Ornn 时间范围">
-        <button type="button" class="range-btn is-active" data-range="all">ALL</button>
-        <button type="button" class="range-btn" data-range="90d">90D</button>
-        <button type="button" class="range-btn" data-range="30d">30D</button>
-        <button type="button" class="range-btn" data-range="7d">7D</button>
+      <div class="group-filter" id="nebius-platforms" role="group" aria-label="Nebius GPU 型号"></div>
+      <div class="range-control" role="group" aria-label="Nebius 时间范围">
+        <button type="button" class="range-btn" data-nebius-range="all">ALL</button>
+        <button type="button" class="range-btn is-active" data-nebius-range="30d">30D</button>
+        <button type="button" class="range-btn" data-nebius-range="7d">7D</button>
       </div>
-      <div class="series-toggle" id="ornn-toggles" role="group" aria-label="Ornn 序列显示"></div>
+      <div class="series-toggle" id="nebius-regions" role="group" aria-label="Nebius 区域显示"></div>
     </div>
     <figure class="chart-figure">
-      <p class="swipe-hint">可横向滑动查看五张图表</p>
-      <div class="chart-scroll"><div id="ornn-chart" class="ornn-chart-row"></div></div>
-      <figcaption id="ornn-caption">正在加载图表…</figcaption>
+      <div class="chart-scroll nebius-scroll"><div id="nebius-chart" class="nebius-chart"></div></div>
+      <figcaption id="nebius-caption">正在加载图表…</figcaption>
     </figure>
-    <p class="source-line">来源：<a href="https://www.ornn.com/">Ornn</a> · <a href="https://api.ornnai.com/api/gpu-types-free">Ornn 官方 GPU API</a></p>
+    <p class="source-line">来源：<a href="https://nebius.com/spot-prices">Nebius Spot Preemptible VM prices</a> · <a href="https://docs.nebius.com/signup-billing/spot-prices">官方接口说明</a></p>
   </section>
 
   <section id="gpu" class="panel" aria-labelledby="gpu-title" tabindex="-1" hidden data-gated>
@@ -245,15 +265,15 @@ html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #acces
       <h2 id="gpu-title">GPU 租赁基准指数 <span class="unit-badge">USD / GPU-hour</span></h2>
       <p class="panel__desc">Silicon Data Neo-cloud 与 Hyperscaler 两条基准指数族，连续每日观测。</p>
     </div>
-    <div class="kpi-row" id="gpu-kpis" aria-live="polite"><p class="loading-copy">正在加载最新读数…</p></div>
+    <div class="kpi-row" id="gpu-kpis" hidden style="display:none"></div>
     <div class="controls">
       <div class="group-filter" role="group" aria-label="GPU 分组">
         <button type="button" class="group-btn is-active" data-group="neo">Neo-cloud</button>
         <button type="button" class="group-btn" data-group="hyperscaler">Hyperscaler</button>
       </div>
       <div class="range-control" role="group" aria-label="GPU 时间范围">
-        <button type="button" class="range-btn is-active" data-range="all">ALL</button>
-        <button type="button" class="range-btn" data-range="90d">90D</button>
+        <button type="button" class="range-btn" data-range="all">ALL</button>
+        <button type="button" class="range-btn is-active" data-range="90d">90D</button>
         <button type="button" class="range-btn" data-range="30d">30D</button>
         <button type="button" class="range-btn" data-range="7d">7D</button>
       </div>
@@ -354,13 +374,14 @@ html[data-barry-unlocked] #access .panel__head, html[data-barry-unlocked] #acces
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="assets/cloudbase.js?v=20260927-b300"></script>
 <script src="assets/barry-access.js?v=20260927-b300"></script>
-<script src="assets/preview.js?v=20260927-b300"></script>
+<script src="assets/preview.js?v=20261208s"></script>
 <script src="assets/gate.js?v=20260927-b300"></script>
-<script src="assets/app.js?v=20261203"></script>
+<script src="assets/app.js?v=20261208-fit1"></script>
+<script src="assets/nebius.js?v=20261208"></script>
 <script>
-/* 手机上 Ornn GPU 和供应商报价默认折叠，点开再看 */
+/* 手机上只有供应商报价默认折叠，点开再看 */
 (function () {
-  ['ornn', 'rates'].forEach(function (id) {
+  ['rates'].forEach(function (id) {
     var sec = document.getElementById(id); if (!sec) return;
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'fold-btn';
     function sync() { var f = sec.classList.contains('is-folded'); btn.textContent = f ? '展开' : '收起'; btn.setAttribute('aria-expanded', String(!f)); }

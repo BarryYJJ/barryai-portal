@@ -267,39 +267,15 @@
     });
   }
 
-  function comparisonPending(s) {
-    var reasons = {
-      'missing-base': '缺少' + s.baseDate + '基准数据，暂不绘制指数',
-      'invalid-base': s.baseDate + '基准数据无效（须为正数），暂不绘制指数',
-      'duplicate-base': s.baseDate + '基准日重复，暂不绘制指数',
-      'invalid-identity': '序列身份或单位不符，暂不绘制',
-      'missing-series': '缺少对应来源序列，暂不绘制',
-      'invalid-index': '指数超出有效数值范围，暂不绘制',
-      'no-data': '2026年暂无有效观测，暂不绘制'
-    };
-    return (s.model || 'Token') + '：' + (reasons[s.status] || '');
-  }
-
-  function comparisonStatus(model) {
-    var dates = model.series.filter(function (s) { return s.latest; }).map(function (s) { return s.latest.date; });
-    var mismatch = dates.some(function (date) { return date !== dates[0]; });
-    var pending = model.series.filter(function (s) { return s.status !== 'ok'; }).map(comparisonPending);
-    return (mismatch ? '最新观测日期不一致，请以各图例实际日期为准。' : '各序列实际观测日期见图例。') +
-      '展示区间：' + model.start + ' 至 ' + model.end + '。' + (pending.length ? ' ' + pending.join('；') : '');
-  }
-
+  // Legend = colour swatch + index name only. Prices, dates and axis sides are
+  // carried by the axes and the point tooltips; a series without valid data
+  // stays listed but disabled (dashed) instead of carrying explanatory copy.
   function comparisonLegend(model) {
     return model.series.map(function (s) {
       var available = s.status === 'ok';
-      var detail = s.latest ? String(s.latest.raw) + (s.axis === 'left' ? ' USD/1M tokens' : ' USD/GPU-hour') + ' · ' + s.latest.date : '无实际观测';
-      var index = available && s.axis === 'right' ? '指数 ' + s.latest.value.toFixed(2) + ' · 较基准 ' + (s.change >= 0 ? '+' : '') + s.change.toFixed(2) + '%' : '';
-      var base = available && s.axis === 'right' ? s.baseDate + ' 基准价格 ' + String(s.base) + ' USD/GPU-hour' : '';
       return '<button type="button" class="comparison-toggle" data-comparison-key="' + s.key + '"' +
         (available ? ' aria-pressed="true"' : ' disabled aria-pressed="false"') + ' style="--comparison-color:' + s.color + '">' +
-        '<span class="comparison-label"><span class="comparison-swatch" aria-hidden="true"></span>' + comparisonEscape(s.label) + ' · ' + (s.axis === 'left' ? '左轴' : '右轴') + '</span>' +
-        '<span>' + comparisonEscape(detail) + '</span>' +
-        (index ? '<span>' + comparisonEscape(index) + '</span><span>' + comparisonEscape(base) + '</span>' : '') +
-        (!available ? '<span class="comparison-pending">' + comparisonEscape(comparisonPending(s)) + '</span>' : '') + '</button>';
+        '<span class="comparison-swatch" aria-hidden="true"></span><span class="comparison-label">' + comparisonEscape(s.label) + '</span></button>';
     }).join('');
   }
 
@@ -310,21 +286,86 @@
     return true;
   }
 
-  function comparisonGeometry(model) {
-    var width = 1040, height = 440, left = 78, right = 962, top = 54, bottom = 366;
-    function scale(axis) {
+  // Axis text is laid out before the webfont may have loaded, so widths use a
+  // deliberately generous per-glyph estimate (Montserrat / PingFang metrics).
+  function comparisonTextWidth(label, size) {
+    var em = 0;
+    String(label).split('').forEach(function (ch) {
+      var code = ch.charCodeAt(0); // >= 0x2E80: CJK and full-width forms; 0xB7: middle dot
+      em += code >= 0x2e80 ? 1.02 : ch === '1' ? 0.42 : /\d/.test(ch) ? 0.7 :
+        /[A-Z]/.test(ch) ? 0.8 : /[a-z]/.test(ch) ? 0.64 : /[\s.,:]/.test(ch) || code === 0xb7 ? 0.32 : ch === '-' ? 0.45 : 0.62;
+    });
+    return em * size;
+  }
+
+  // Geometry is computed at the chart's real CSS-pixel width (1 SVG unit =
+  // 1 px), so the full date extent and both value axes always fit the
+  // container: no horizontal scroll, no crop, no scaled-down text. Value
+  // domains and tick values are unchanged; wide charts keep the original
+  // 884:312 plot aspect, phones get a squarer plot, stacked axis titles and
+  // MM-DD dates.
+  function comparisonGeometry(model, width) {
+    width = Math.max(240, width || 1040);
+    var compact = width < 560, font = compact ? 11 : 12, gap = compact ? 5 : 10, count = 5;
+    function domain(axis) {
       var values = axis === 'right' ? [100] : [];
       model.series.forEach(function (s) { if (s.axis === axis) s.points.forEach(function (p) { values.push(p.value); }); });
       var low = values.length ? Math.min.apply(null, values) : 0;
       var high = values.length ? Math.max.apply(null, values) : 1;
       var pad = (high - low) * 0.1 || Math.abs(high) * 0.1 || 1;
-      low = Math.max(0, low - pad); high += pad;
-      return { min: low, max: high, y: function (v) { return bottom - (v - low) / (high - low) * (bottom - top); } };
+      var d = { min: Math.max(0, low - pad), max: high + pad, ticks: [] };
+      for (var t = 0; t <= count; t++) d.ticks.push(String(Number((d.min + (d.max - d.min) * t / count).toPrecision(4))));
+      d.labelWidth = Math.max.apply(null, d.ticks.map(function (label) { return comparisonTextWidth(label, font); }));
+      return d;
     }
+    var left = domain('left'), right = domain('right');
+    var plotLeft = Math.ceil(left.labelWidth + gap + 2);
+    var plotRight = width - Math.ceil(right.labelWidth + gap + 2);
+    var plotW = plotRight - plotLeft;
+    var titleLeft = '左轴 · USD / 1M tokens';
+    var titleRight = '右轴 · GPU 指数（' + model.baseDate + ' = 100）';
+    var lineH = font + 6, titleY = font + 4;
+    var stacked = plotLeft + comparisonTextWidth(titleLeft, font) + 24 + comparisonTextWidth(titleRight, font) > plotRight;
+    var titleRightY = stacked ? titleY + lineH : titleY;
+    var baseY = titleRightY + lineH, top = baseY + 8;
+    var plotH = compact ? Math.round(Math.max(200, Math.min(300, plotW * 0.95))) : Math.round(Math.max(220, plotW * 312 / 884));
+    var bottom = top + plotH;
+    function scale(d) { d.y = function (v) { return bottom - (v - d.min) / (d.max - d.min) * plotH; }; return d; }
+    var t0 = Date.parse(model.start), span = Date.parse(model.end) - t0;
+    function x(date) { return plotLeft + (Date.parse(date) - t0) / span * plotW; }
+    function dateText(date) { return compact ? date.slice(5) : date; }
+    function label(date, anchor, at) {
+      var text = dateText(date), w = comparisonTextWidth(text, font);
+      var l = anchor === 'start' ? at : anchor === 'end' ? at - w : at - w / 2;
+      return { text: text, x: at, anchor: anchor, l: l, r: l + w };
+    }
+    // X ticks: the first and last real dates always; month starts in between
+    // at the smallest regular step whose labels clear each other. Only a month
+    // that would crowd the final date label is dropped.
+    var minGap = compact ? 6 : 14, first = label(model.start, 'start', plotLeft), last = label(model.end, 'end', plotRight);
+    var xTicks = [first];
+    [1, 2, 3, 4, 6].some(function (step) {
+      var ticks = [first];
+      for (var m = 1 + step; m <= 12; m += step) {
+        var date = model.start.slice(0, 4) + '-' + (m < 10 ? '0' : '') + m + '-01';
+        if (date >= model.end) break;
+        var tick = label(date, 'middle', x(date));
+        if (tick.l < ticks[ticks.length - 1].r + minGap) return false;
+        if (tick.r > last.l - minGap) break;
+        ticks.push(tick);
+      }
+      xTicks = ticks;
+      return true;
+    });
+    xTicks.push(last);
+    var baseText = dateText(model.baseDate), baseW = comparisonTextWidth(baseText, font);
     return {
-      width: width, height: height, plotLeft: left, plotRight: right, top: top, bottom: bottom,
-      left: scale('left'), right: scale('right'),
-      x: function (date) { return left + (Date.parse(date) - Date.parse(model.start)) / (Date.parse(model.end) - Date.parse(model.start)) * (right - left); }
+      width: width, height: bottom + font + 13, font: font, gap: gap, count: count,
+      plotLeft: plotLeft, plotRight: plotRight, top: top, bottom: bottom,
+      left: scale(left), right: scale(right), x: x, xTicks: xTicks, xTickY: bottom + font + 6,
+      titleLeft: titleLeft, titleRight: titleRight, titleY: titleY, titleRightY: titleRightY,
+      baseText: baseText, baseY: baseY,
+      baseX: Math.min(Math.max(x(model.baseDate), baseW / 2 + 2), width - baseW / 2 - 2)
     };
   }
 
@@ -333,113 +374,134 @@
       (s.axis === 'left' ? ' USD/1M tokens' : ' USD/GPU-hour · 指数 ' + p.value.toFixed(2) + '（' + s.baseDate + ' = 100）');
   }
 
-  function comparisonMarkup(model, visible) {
-    var g = comparisonGeometry(model);
+  // Only the SVG: no status, readout or explanatory copy is emitted below it.
+  // With every curve hidden the axes stay drawn and the legend shows the state.
+  function comparisonMarkup(model, visible, width) {
+    var g = comparisonGeometry(model, width);
     var selected = model.series.filter(function (s) { return s.status === 'ok' && visible[s.key]; });
+    function n(v) { return Math.round(v * 100) / 100; }
     function text(x, y, label, anchor) {
-      return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'start') + '" class="comparison-axis">' + comparisonEscape(label) + '</text>';
+      return '<text x="' + n(x) + '" y="' + n(y) + '" text-anchor="' + (anchor || 'start') + '" class="comparison-axis">' + comparisonEscape(label) + '</text>';
     }
     function line(x1, y1, x2, y2, cls) {
-      return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + cls + '"/>';
+      return '<line x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(x2) + '" y2="' + n(y2) + '" class="' + cls + '"/>';
     }
-    var html = '<svg viewBox="0 0 ' + g.width + ' ' + g.height + '" role="group" aria-label="2026 Token 与 GPU 双轴价格对照，两轴均为线性" aria-describedby="comparison-help">' +
+    var tickShift = Math.round(g.font * 0.35);
+    var html = '<svg viewBox="0 0 ' + n(g.width) + ' ' + g.height + '" width="' + n(g.width) + '" height="' + g.height + '" style="font-size:' + g.font + 'px" role="group" aria-label="2026 Token 与 GPU 双轴价格对照，两轴均为线性">' +
       '<title>Silicon Data Token 原始价格与 Neo-cloud GPU 基准指数</title>' +
-      text(g.plotLeft, 20, '左轴 · USD / 1M tokens') + text(g.plotRight, 20, '右轴 · GPU 指数（' + model.baseDate + ' = 100）', 'end');
-    for (var t = 0; t <= 5; t++) {
-      var y = g.bottom - (g.bottom - g.top) * t / 5;
-      html += line(g.plotLeft, y, g.plotRight, y, 'comparison-grid');
-      ['left', 'right'].forEach(function (axis) {
-        var value = g[axis].min + (g[axis].max - g[axis].min) * t / 5;
-        html += text(axis === 'left' ? g.plotLeft - 10 : g.plotRight + 10, y + 4, Number(value.toPrecision(4)), axis === 'left' ? 'end' : 'start');
-      });
+      text(g.plotLeft, g.titleY, g.titleLeft) + text(g.plotRight, g.titleRightY, g.titleRight, 'end');
+    for (var t = 0; t <= g.count; t++) {
+      var y = g.bottom - (g.bottom - g.top) * t / g.count;
+      html += line(g.plotLeft, y, g.plotRight, y, 'comparison-grid') +
+        text(g.plotLeft - g.gap, y + tickShift, g.left.ticks[t], 'end') +
+        text(g.plotRight + g.gap, y + tickShift, g.right.ticks[t], 'start');
     }
     html += line(g.plotLeft, g.top, g.plotLeft, g.bottom, 'comparison-axis-line') + line(g.plotRight, g.top, g.plotRight, g.bottom, 'comparison-axis-line');
-    for (var month = 1; month <= 11; month += 2) {
-      var date = '2026-' + String(month).padStart(2, '0') + '-01';
-      if (date < model.end && g.x(model.end) - g.x(date) > 84) html += text(g.x(date), g.bottom + 25, date, month === 1 ? 'start' : 'middle');
-    }
-    html += text(g.x(model.end), g.bottom + 25, model.end, 'end');
-    html += line(g.x(model.baseDate), g.top, g.x(model.baseDate), g.bottom, 'comparison-base-date') + text(g.x(model.baseDate), 42, model.baseDate, 'middle');
-    html += line(g.plotLeft, g.right.y(100), g.plotRight, g.right.y(100), 'comparison-base-index') + text(g.plotRight - 5, g.right.y(100) - 7, '右轴 100', 'end');
+    g.xTicks.forEach(function (tick) { html += text(tick.x, g.xTickY, tick.text, tick.anchor); });
+    var baseX = g.x(model.baseDate), index100 = g.right.y(100);
+    html += line(baseX, g.top, baseX, g.bottom, 'comparison-base-date') + text(g.baseX, g.baseY, g.baseText, 'middle');
+    html += line(g.plotLeft, index100, g.plotRight, index100, 'comparison-base-index') + text(g.plotRight - 5, index100 - 7, '右轴 100', 'end');
     selected.forEach(function (s) {
+      var axis = g[s.axis];
       var path = s.points.map(function (p, i) {
         var gap = i === 0 || Date.parse(p.date) - Date.parse(s.points[i - 1].date) !== COMPARISON_DAY;
-        return (gap ? 'M' : 'L') + g.x(p.date).toFixed(2) + ',' + g[s.axis].y(p.value).toFixed(2);
+        return (gap ? 'M' : 'L') + g.x(p.date).toFixed(2) + ',' + axis.y(p.value).toFixed(2);
       }).join(' ');
       html += '<path data-series="' + s.key + '" d="' + path + '" fill="none" stroke="' + s.color + '" class="comparison-path"/>';
       s.points.forEach(function (p, i) {
         var isolated = (i === 0 || Date.parse(p.date) - Date.parse(s.points[i - 1].date) !== COMPARISON_DAY) &&
           (i === s.points.length - 1 || Date.parse(s.points[i + 1].date) - Date.parse(p.date) !== COMPARISON_DAY);
         var tip = comparisonEscape(comparisonPointText(s, p));
-        html += '<circle data-series="' + s.key + '" data-comparison-tip="' + tip + '" cx="' + g.x(p.date) + '" cy="' + g[s.axis].y(p.value) + '" r="5" fill="' + s.color + '" class="comparison-point' + (isolated ? ' comparison-isolated' : '') + '" tabindex="' + (i === 0 ? '0' : '-1') + '" role="img" aria-label="' + tip + '"><title>' + tip + '</title></circle>';
+        html += '<circle data-series="' + s.key + '" data-comparison-tip="' + tip + '" cx="' + g.x(p.date).toFixed(2) + '" cy="' + axis.y(p.value).toFixed(2) + '" r="5" fill="' + s.color + '" class="comparison-point' + (isolated ? ' comparison-isolated' : '') + '" tabindex="' + (i === 0 ? '0' : '-1') + '" role="img" aria-label="' + tip + '"><title>' + tip + '</title></circle>';
       });
     });
-    html += '</svg>';
-    if (!selected.length) html += '<p class="comparison-empty" role="status">' + (model.series.some(function (s) { return s.status === 'ok'; }) ? '所有可用曲线已隐藏，请点击图例恢复。' : '暂无可绘制数据，请查看各序列状态。') + '</p>';
-    return html;
-  }
-
-  // All baseline-sensitive surfaces are derived together, including the live
-  // readout; a mode change cannot leave an old tooltip/caption behind.
-  function comparisonView(model, visible) {
-    var base = model.baseLabel + ' ' + model.baseDate + '=100';
-    return {
-      chart: comparisonMarkup(model, visible), legend: comparisonLegend(model),
-      description: 'Silicon Data Token 综合有效价格（左轴，USD / 1M tokens）与 Neo-cloud GPU 租赁价格指数（右轴，' + base + '）。',
-      caption: 'Token保留Silicon Data综合有效价格，不做归一化。GPU 指数 = 当日 USD/GPU-hour ÷ 同型号 Neo-cloud 在 ' + model.baseDate + ' 的实际价格 × 100（' + model.baseLabel + '）。仅展示2026年实际观测，缺失日断线，不插值、不前向填充；各线截止各自实际观测日。',
-      source: 'GPU 指数基期：' + base + '。',
-      readout: '当前基期：' + base + '。请选择数据点查看读数。'
-    };
+    return html + '</svg>';
   }
 
   // Comparison overview: DOM wiring
   function initComparison(doc) {
     var chart = document.getElementById('comparison-chart');
     var legend = document.getElementById('comparison-legend');
-    var status = document.getElementById('comparison-status');
-    var readout = document.getElementById('comparison-readout');
-    var model = buildComparison(doc), visible = {};
-    model.series.forEach(function (s) { visible[s.key] = s.status === 'ok'; });
+    if (!chart || !legend) return;
     var baseControl = document.getElementById('comparison-base');
+    var model = null, visible = {}, drawnWidth = 0, frame = 0, tipText = '';
+    // Drawn at the container's real width; a not-yet-laid-out panel uses a
+    // viewport estimate and the ResizeObserver below redraws once it has a box.
+    function render() {
+      hideTooltip();
+      drawnWidth = chart.getBoundingClientRect().width;
+      chart.innerHTML = comparisonMarkup(model, visible, drawnWidth || Math.min(1164, (window.innerWidth || 1040) - 72));
+    }
     function applyMode() {
-      model = buildComparison(doc, baseControl.value);
+      model = buildComparison(doc, baseControl && baseControl.value ? baseControl.value : COMPARISON_BASE);
       // An explicit mode selection restores every available curve.
       model.series.forEach(function (s) { visible[s.key] = s.status === 'ok'; });
-      var view = comparisonView(model, visible);
-      hideTooltip();
       if (tooltipEl) tooltipEl.textContent = '';
-      legend.innerHTML = view.legend;
-      chart.innerHTML = view.chart;
-      status.textContent = comparisonStatus(model);
-      document.getElementById('comparison-description').textContent = view.description;
-      document.getElementById('comparison-caption').textContent = view.caption;
-      document.getElementById('comparison-source-base').textContent = view.source;
-      readout.textContent = view.readout;
+      legend.innerHTML = comparisonLegend(model);
+      render();
     }
-    baseControl.value = COMPARISON_BASE;
-    baseControl.addEventListener('change', applyMode);
-    function render() { hideTooltip(); chart.innerHTML = comparisonMarkup(model, visible); }
+    if (baseControl) {
+      baseControl.value = COMPARISON_BASE;
+      baseControl.addEventListener('change', applyMode);
+    }
     legend.addEventListener('click', function (event) {
       var button = event.target.closest('[data-comparison-key]');
       if (!button || !toggleComparison(model, visible, button.getAttribute('data-comparison-key'))) return;
       button.setAttribute('aria-pressed', String(visible[button.getAttribute('data-comparison-key')]));
-      readout.textContent = '曲线显示已更新。';
       render();
     });
-    function reveal(event) {
-      var point = event.target.closest('[data-comparison-tip]');
-      if (!point) return;
+    // The shared #tooltip is placed above the point and clamped to the
+    // viewport after measuring, so long readings are never cut off at 360px.
+    function showTip(point) {
       var text = point.getAttribute('data-comparison-tip');
-      readout.textContent = text;
+      if (!tooltipEl || !text) return;
       var rect = point.getBoundingClientRect();
-      showTooltip(Math.min(rect.left, window.innerWidth - 254), Math.min(rect.top, window.innerHeight - 140), text);
+      tooltipEl.textContent = text;
+      tooltipEl.style.left = '0px';
+      tooltipEl.style.top = '0px';
+      tooltipEl.hidden = false;
+      tipText = text;
+      var vw = document.documentElement.clientWidth || window.innerWidth;
+      var vh = document.documentElement.clientHeight || window.innerHeight;
+      var w = tooltipEl.offsetWidth, h = tooltipEl.offsetHeight;
+      var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      var top = cy - h - 12 >= 4 ? cy - h - 12 : cy + 12;
+      tooltipEl.style.left = Math.round(Math.max(4, Math.min(cx - w / 2, vw - w - 4))) + 'px';
+      tooltipEl.style.top = Math.round(Math.max(4, Math.min(top, vh - h - 4))) + 'px';
+    }
+    function ownsTip() { return !!tipText && !!tooltipEl && !tooltipEl.hidden && tooltipEl.textContent === tipText; }
+    function reveal(event) {
+      var point = event.target && event.target.closest ? event.target.closest('[data-comparison-tip]') : null;
+      if (point) showTip(point);
     }
     chart.addEventListener('pointerover', reveal);
     chart.addEventListener('click', reveal);
     chart.addEventListener('focusin', reveal);
     chart.addEventListener('pointerout', hideTooltip);
     chart.addEventListener('focusout', hideTooltip);
-    qs('.comparison-scroll').addEventListener('scroll', hideTooltip);
+    // A fixed tooltip must not float away from its point: on page scroll it
+    // follows a keyboard-focused point that is still on screen, otherwise it
+    // closes; a tap outside the chart closes it too (touch has no pointerout).
+    window.addEventListener('scroll', function () {
+      if (!ownsTip()) return;
+      var active = document.activeElement;
+      var rect = active && chart.contains(active) && active.getAttribute('data-comparison-tip') === tipText ? active.getBoundingClientRect() : null;
+      if (rect && rect.bottom > 0 && rect.top < window.innerHeight) showTip(active);
+      else hideTooltip();
+    }, { passive: true });
+    document.addEventListener('pointerdown', function (event) {
+      if (ownsTip() && !chart.contains(event.target)) hideTooltip();
+    });
+    function redraw() {
+      frame = 0;
+      var width = chart.getBoundingClientRect().width;
+      if (width > 0 && Math.abs(width - drawnWidth) > 0.5) render();
+    }
+    function scheduleRedraw() { if (!frame) frame = window.requestAnimationFrame(redraw); }
+    // Width-only redraws: the SVG's own height change cannot loop, and a
+    // hidden panel (width 0) waits until it is shown.
+    if (window.ResizeObserver) new ResizeObserver(scheduleRedraw).observe(chart);
+    else window.addEventListener('resize', scheduleRedraw);
     chart.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') { hideTooltip(); return; }
       var point = event.target.closest('[data-comparison-tip]');
@@ -478,7 +540,8 @@
 
   function wireRangeControl(scope, onChange) {
     var buttons = qsa('.range-btn', scope);
-    var current = 'all';
+    var active = buttons.filter(function (b) { return b.classList.contains('is-active'); })[0];
+    var current = active ? active.getAttribute('data-range') : 'all';
     buttons.forEach(function (btn) {
       btn.addEventListener('click', function () {
         buttons.forEach(function (b) { b.classList.remove('is-active'); });
@@ -548,11 +611,20 @@
       return { key: s.key, label: TOKEN_LABELS[s.key] || s.label_zh, color: 'var(--series-token-' + s.key + ')' };
     });
     var visibleState = buildToggle(toggleContainer, items, rerenderChart);
-    var rangeGetter = wireRangeControl(qs('.range-control', section), function () {
+    function syncDateInputs(range) {
+      if (!datasetDates.length) return;
+      var days = RANGE_DAYS[range];
+      var start = days ? addDaysISO(maxDate, -(days - 1)) : minDate;
+      startInput.value = start < minDate ? minDate : start;
+      endInput.value = maxDate;
+    }
+    var rangeGetter = wireRangeControl(qs('.range-control', section), function (r) {
       customRange = null;
       clearDateError();
+      syncDateInputs(r);
       rerenderChart();
     });
+    syncDateInputs(rangeGetter());
 
     function visibleSeries() {
       return block.series.filter(function (s) { return visibleState[s.key]; }).map(function (s) {
@@ -1076,7 +1148,7 @@
 
   // ── keyboard section navigation ───────────────────────────────────────
   function initKeyboardNav() {
-    var map = { t: 'token', i: 'otpi', g: 'gpu', o: 'ornn', r: 'rates', m: 'method' };
+    var map = { t: 'token', i: 'otpi', g: 'gpu', o: 'ornn', n: 'nebius', r: 'rates', m: 'method' };
     document.addEventListener('keydown', function (evt) {
       if (evt.metaKey || evt.ctrlKey || evt.altKey) return;
       var target = evt.target;
