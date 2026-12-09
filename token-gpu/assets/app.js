@@ -306,7 +306,7 @@
   // MM-DD dates.
   function comparisonGeometry(model, width) {
     width = Math.max(240, width || 1040);
-    var compact = width < 560, font = compact ? 11 : 12, gap = compact ? 5 : 10, count = 5;
+    var compact = width < 560, font = compact ? 11 : 12, gap = compact ? 5 : 10, count = compact ? 3 : 5;  // 手机图变矮，刻度减到 4 个
     function domain(axis) {
       var values = axis === 'right' ? [100] : [];
       model.series.forEach(function (s) { if (s.axis === axis) s.points.forEach(function (p) { values.push(p.value); }); });
@@ -328,7 +328,8 @@
     var stacked = plotLeft + comparisonTextWidth(titleLeft, font) + 24 + comparisonTextWidth(titleRight, font) > plotRight;
     var titleRightY = stacked ? titleY + lineH : titleY;
     var baseY = titleRightY + lineH, top = baseY + 8;
-    var plotH = compact ? Math.round(Math.max(200, Math.min(300, plotW * 0.95))) : Math.round(Math.max(220, plotW * 312 / 884));
+    // 2026-12-08：手机也用电脑上的 884:312 宽高比，不再改成近似方图
+    var plotH = Math.round(Math.max(compact ? 80 : 220, plotW * 312 / 884));
     var bottom = top + plotH;
     function scale(d) { d.y = function (v) { return bottom - (v - d.min) / (d.max - d.min) * plotH; }; return d; }
     var t0 = Date.parse(model.start), span = Date.parse(model.end) - t0;
@@ -400,7 +401,7 @@
     g.xTicks.forEach(function (tick) { html += text(tick.x, g.xTickY, tick.text, tick.anchor); });
     var baseX = g.x(model.baseDate), index100 = g.right.y(100);
     html += line(baseX, g.top, baseX, g.bottom, 'comparison-base-date') + text(g.baseX, g.baseY, g.baseText, 'middle');
-    html += line(g.plotLeft, index100, g.plotRight, index100, 'comparison-base-index') + text(g.plotRight - 5, index100 - 7, '右轴 100', 'end');
+    html += line(g.plotLeft, index100, g.plotRight, index100, 'comparison-base-index') + (g.width < 560 ? '' : text(g.plotRight - 5, index100 - 7, '右轴 100', 'end'));  // 手机上图矮，这行字会压线，只留虚线
     selected.forEach(function (s) {
       var axis = g[s.axis];
       var path = s.points.map(function (p, i) {
@@ -946,7 +947,7 @@
 
   // ── runtime status (page bottom) ──────────────────────────────────────
   var ORNN_CHART_W = 240, ORNN_CHART_H = 360;
-  var ORNN_DISPLAY_ORDER = ['b200', 'h100_sxm', 'a100_sxm4', 'h200', 'rtx_5090'];
+  var ORNN_DISPLAY_ORDER = ['b200', 'h200', 'rtx_5090', 'h100_sxm', 'a100_sxm4'];  // 2026-12-08 用户定序
   function initOrnn(doc) {
     var block = doc.ornn;
     var series = orderSeries(block.series, ORNN_DISPLAY_ORDER);

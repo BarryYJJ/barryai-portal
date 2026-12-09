@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   var DATA_URL = 'data/dashboard.json';
-  var TREND_DAYS = 30;
+  var TREND_DAYS = 90;   // 下方走势图窗口
+  var DELTA_DAYS = 30;   // 2026-12-08：卡片涨跌幅改看近 30 日
 
   var $ = function (id) { return document.getElementById(id); };
   var kpiRow = $('access-preview');
@@ -12,8 +13,8 @@
 
   // 上方是同源 Silicon Data 的 B300 与 B200 价格，Token 综合支出指数交给下方折线图表达。
   var KPIS = [
-    { block: 'gpu', key: 'neo_b300', label: 'B300租赁价格丨Silicon Data B300', unit: 'USD / GPU-hour', decimals: 2 },
-    { block: 'gpu', key: 'neo_b200', label: 'B200租赁价格丨Silicon Data B200', unit: 'USD / GPU-hour', decimals: 2 },
+    { block: 'ornn', key: 'b200', label: 'B200租赁价格丨Ornn GPU', short: 'B200', unit: 'USD / GPU-hour', decimals: 2, color: '#9b2f1f' },
+    { block: 'ornn', key: 'h200', label: 'H200租赁价格丨Ornn GPU', short: 'H200', unit: 'USD / GPU-hour', decimals: 2, color: '#146c4c' },
   ];
   var STALE_DAYS = 4;
 
@@ -57,13 +58,17 @@
       var today = typeof doc.generated_at_utc === 'string' ? doc.generated_at_utc.slice(0, 10) : null;
       var stale = latest && today && (Date.parse(today) - Date.parse(latest.date)) / 86400000 >= STALE_DAYS;
       var dateText = latest ? latest.date + (stale ? '（滞后）' : '') : '暂无观测';
-      var deltaText = '30 日 暂无';
+      var deltaText = DELTA_DAYS + ' 日 暂无', deltaCls = '';
       // 30 日前的同序列读数存在时给出变化幅度；不存在就明确标为暂无。
       if (latest) {
-        var cutoff = addDaysISO(latest.date, -TREND_DAYS);
-        var base = null;
-        for (var i = 0; i < obs.length; i++) if (obs[i].date <= cutoff) base = obs[i];
-        if (base && base.value !== 0) deltaText = '30 日 ' + fmtPct((latest.value - base.value) / base.value);
+        var cutoff = addDaysISO(latest.date, -(DELTA_DAYS - 1));
+        var base = null;  // 近 30 日窗口内第一个观测
+        for (var i = 0; i < obs.length; i++) if (obs[i].date >= cutoff) { base = obs[i]; break; }
+        if (base && base.value !== 0) {
+          var chg = (latest.value - base.value) / base.value;
+          deltaText = DELTA_DAYS + ' 日 ' + fmtPct(chg);
+          deltaCls = chg > 0 ? ' is-up' : chg < 0 ? ' is-down' : '';  // 正绿负红
+        }
       }
       var tile = el('div', 'kpi-tile');
       var valueLine = el('p', 'kpi-tile__value-line');
@@ -72,7 +77,7 @@
       valueLine.appendChild(el('span', 'kpi-tile__value-unit', k.unit));
       tile.appendChild(el('p', 'kpi-tile__label', k.label));
       tile.appendChild(valueLine);
-      tile.appendChild(el('p', 'kpi-tile__detail', deltaText + '丨' + dateText));
+      tile.appendChild(el('p', 'kpi-tile__detail' + deltaCls, deltaText + '丨' + dateText));
       tiles.push(tile);
     });
     if (!tiles.length) throw new Error('no series');
@@ -80,46 +85,50 @@
     tiles.forEach(function (t) { kpiRow.appendChild(t); });
   }
 
+  // 走势：照搬 Ornn GPU 板块的小图——每个型号一张、各自纵轴，近 90 日
   function renderTrend(doc) {
-    var fig = $('access-trend'), svg = $('access-trend-svg'), cap = $('access-trend-caption');
-    if (!fig || !svg || !cap) return;
-    var obs = cleanObs(findSeries(doc, 'token', 'expenditure'));
-    if (obs.length < 2) return;
-    var cutoff = addDaysISO(obs[obs.length - 1].date, -(TREND_DAYS - 1));
-    var pts = obs.filter(function (o) { return o.date >= cutoff; });
-    if (pts.length < 2) return;
-
-    var W = 320, H = 96, PAD = 6;
-    var min = Infinity, max = -Infinity;
-    pts.forEach(function (p) { if (p.value < min) min = p.value; if (p.value > max) max = p.value; });
-    var span = max - min || 1;
-    var t0 = Date.parse(pts[0].date), t1 = Date.parse(pts[pts.length - 1].date);
-    var coords = pts.map(function (p) {
-      var x = PAD + (W - 2 * PAD) * (Date.parse(p.date) - t0) / (t1 - t0);
-      var y = H - PAD - (H - 2 * PAD) * (p.value - min) / span;
-      return [x.toFixed(1), y.toFixed(1)];
-    });
-    var flat = coords.map(function (c) { return c.join(','); }).join(' ');
+    var fig = $('access-trend'), svg0 = $('access-trend-svg'), cap = $('access-trend-caption');
+    if (!fig || !svg0 || !cap) return;
     var ns = 'http://www.w3.org/2000/svg';
-    var area = document.createElementNS(ns, 'polygon');
-    area.setAttribute('class', 'access__trend-area');
-    area.setAttribute('points', coords[0][0] + ',' + (H - PAD) + ' ' + flat + ' ' + coords[coords.length - 1][0] + ',' + (H - PAD));
-    var line = document.createElementNS(ns, 'polyline');
-    line.setAttribute('class', 'access__trend-line');
-    line.setAttribute('points', flat);
-    var dot = document.createElementNS(ns, 'circle');
-    dot.setAttribute('class', 'access__trend-end');
-    dot.setAttribute('cx', coords[coords.length - 1][0]);
-    dot.setAttribute('cy', coords[coords.length - 1][1]);
-    dot.setAttribute('r', '3');
-    svg.appendChild(area); svg.appendChild(line); svg.appendChild(dot);
-
-    var first = pts[0], last = pts[pts.length - 1];
-    var change = first.value !== 0 ? fmtPct((last.value - first.value) / first.value) : '';
-    var title = svg.querySelector('title');
-    if (title) title.textContent = 'Token 综合支出指数 ' + first.date + ' 至 ' + last.date + ' 走势';
-    cap.textContent = 'Token 综合支出指数 ' + first.date + ' ~ ' + last.date + '，' + pts.length + ' 个观测日，区间 ' +
-      fmt(min, 4) + ' ~ ' + fmt(max, 4) + (change ? '，期间 ' + change : '') + '。解锁后可查看三条序列的完整历史。';
+    function s(tag, attrs, text) {
+      var n = document.createElementNS(ns, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      if (text != null) n.textContent = text;
+      return n;
+    }
+    var grid = el('div', 'access__trend-grid'), parts = [];
+    KPIS.forEach(function (k) {
+      var obs = cleanObs(findSeries(doc, k.block, k.key));
+      if (obs.length < 2) return;
+      var cutoff = addDaysISO(obs[obs.length - 1].date, -(TREND_DAYS - 1));
+      var pts = obs.filter(function (o) { return o.date >= cutoff; });
+      if (pts.length < 2) return;
+      var W = 220, H = 170, L = 38, R = 8, T = 26, B = 22;
+      var min = Infinity, max = -Infinity;
+      pts.forEach(function (p) { min = Math.min(min, p.value); max = Math.max(max, p.value); });
+      var pad = (max - min) * 0.08 || 0.1; min -= pad; max += pad;
+      var t0 = Date.parse(pts[0].date), t1 = Date.parse(pts[pts.length - 1].date);
+      var X = function (d) { return L + (W - L - R) * (Date.parse(d) - t0) / ((t1 - t0) || 1); };
+      var Y = function (v) { return T + (H - T - B) * (1 - (v - min) / (max - min)); };
+      var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': k.short + ' 近 ' + TREND_DAYS + ' 日价格' });
+      svg.appendChild(s('text', { x: W / 2, y: 15, 'text-anchor': 'middle', class: 'access__mini-title' }, k.short));
+      for (var i = 0; i <= 3; i++) {
+        var v = min + (max - min) * i / 3, y = Y(v);
+        svg.appendChild(s('line', { x1: L, x2: W - R, y1: y, y2: y, class: 'access__mini-grid' }));
+        svg.appendChild(s('text', { x: L - 4, y: y + 3, 'text-anchor': 'end', class: 'access__mini-axis' }, v.toFixed(2)));
+      }
+      svg.appendChild(s('text', { x: L, y: H - 6, class: 'access__mini-axis' }, pts[0].date.slice(5)));
+      svg.appendChild(s('text', { x: W - R, y: H - 6, 'text-anchor': 'end', class: 'access__mini-axis' }, pts[pts.length - 1].date.slice(5)));
+      svg.appendChild(s('polyline', { points: pts.map(function (p) { return X(p.date).toFixed(1) + ',' + Y(p.value).toFixed(1); }).join(' '),
+        fill: 'none', stroke: k.color, 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
+      // 2026-12-08：线改细（不随图放大变粗，固定 1.5px），去掉每日圆点
+      var box = el('div', 'access__mini'); box.appendChild(svg); grid.appendChild(box);
+      var f = pts[0], z = pts[pts.length - 1];
+      parts.push(k.short + ' ' + fmt(f.value, 2) + ' → ' + fmt(z.value, 2) + (f.value ? '（' + fmtPct((z.value - f.value) / f.value) + '）' : ''));
+    });
+    if (!parts.length) return;
+    svg0.replaceWith(grid);
+    cap.hidden = true;   // 2026-12-08：只放走势图，不再写一句数字摘要
     fig.hidden = false;
   }
 
