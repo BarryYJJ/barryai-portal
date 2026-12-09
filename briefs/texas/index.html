@@ -99,6 +99,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 
   .dock .actions .btn.call{grid-row:3;grid-column:2}
   .dock .actions #rbtn{grid-row:3;grid-column:3}
   .dock .actions .waiting,.actions .next{grid-column:1/-1;justify-self:center}
+  .dock .actions .btn.pre{grid-row:auto;grid-column:1/-1;justify-self:center;min-width:44%;padding:9px 16px}
 }
 .who{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:4px 12px 4px 6px}
 .who .nm{font-family:var(--f-display);font-weight:700;font-size:15px}
@@ -178,6 +179,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 
 .rzwrap{flex:1;min-width:0;position:relative}
 .rzwrap input{width:100%;margin:0;display:block}
 .waiting{color:var(--muted);padding:12px;display:flex;align-items:center;gap:8px}
+.btn.pre{align-self:center}
 .dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brass);margin:0 2px;animation:blink 1s infinite}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes blink{50%{opacity:.25}}
@@ -292,7 +294,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 
 @media (max-width:640px){
   header{flex-wrap:wrap}
   .brand .bl{display:none}
-  .table{height:600px;border-radius:24px}
+  .table{height:clamp(450px,calc(100svh - var(--dockh,180px) - 14px),600px);border-radius:24px}
   .seat,.betz{left:var(--mx);top:var(--my)}
   .seat.bot{--cw:30px}
   .seat.me{--cw:48px}
@@ -1083,6 +1085,7 @@ function proceed(){
 }
 function doAction(p,type,raiseTo){
   const h=S.h;if(!h||h.over||h.toAct!==p||h.runningOut) return;
+  if(p===0) h.freeCheck=false;
   const c=curBet(),toCall=c-h.bet[p];
   const adv=p===0?advise():null;
   if(type==='check'&&toCall>0) type='call';
@@ -1586,7 +1589,7 @@ function afterAnim(){
     res=`<div class="result"><div class="big">${head}</div><div class="sub">${sub}</div></div>`;}
   setHTML('#resultbox',res);
   for(let i=1;i<N();i++) setHTML('#act'+i,badgeHTML(i,true));
-  renderActions();
+  renderActions();fitPhone();
   if(h.over) setHTML('#coach',reviewHTML());
   else if(h.toAct===0&&!h.runningOut&&!h.folded[0]){
     const ds=h.decisions||[],last=ds.length-1;
@@ -1627,6 +1630,22 @@ function renderBB(){
   setHTML('#bbbk',h&&!h.over&&h.toAct===0&&!h.folded[0]?'点档位设下注':'');
 }
 document.getElementById('bbpane').addEventListener('click',e=>{const r=e.target.closest('tr[data-v]');if(!r) return;const q=document.querySelector(`#actions .q[data-v="${r.dataset.v}"]`);if(q) q.click();});
+/* phone: the action dock sticks to the bottom of the screen. Size the table so table + dock fit one screen,
+   and when it is your turn and the dock covers your seat, nudge the page up just enough to show it. */
+function fitPhone(){
+  const dock=document.querySelector('.dock');if(!dock) return;
+  // only ever grows, so the table does not jump between the waiting dock and the taller action dock
+  if(dock.offsetHeight>DOCKH){DOCKH=Math.ceil(dock.offsetHeight);document.documentElement.style.setProperty('--dockh',DOCKH+'px');}
+  if(innerWidth>640||!S.h||S.h.over||S.h.toAct!==0||S.h.folded[0]) return;
+  const nudge=smooth=>{const me=$('#seat0'),t=$('#table');if(!me||!t||!S.h||S.h.toAct!==0) return;
+    const m=me.getBoundingClientRect(),d=dock.getBoundingClientRect(),tb=t.getBoundingClientRect();
+    // absolute target, so a second call while the first scroll is still moving lands on the same spot
+    const y=Math.round(Math.min(scrollY+m.bottom-d.top+10,scrollY+tb.top));
+    if(m.top<innerHeight&&m.bottom>d.top-4&&y>scrollY+2) scrollTo({top:y,behavior:smooth?'smooth':'auto'});};
+  // a smooth scroll can get cancelled by the next repaint, so check again a moment later
+  requestAnimationFrame(()=>nudge(true));setTimeout(()=>nudge(false),600);
+}
+let DOCKH=180;
 function prevHTML(){
   const p=S.prev;if(!p) return '';
   return `<h2 class="h2b">上一手回顾</h2><div class="log">${p.path}</div>${p.ds||'<p class="why">上一手你没有需要决策的地方。</p>'}`;
@@ -1729,12 +1748,13 @@ function renderActions(){
     st.innerHTML=`总底池 <b>${potTotal()}</b>${h.folded[0]?' · 你已 Fold':''}`;
     el.innerHTML=h.folded[0]
       ?`<div class="waiting">已 Fold，快进到结果<span class="dots"><i></i><i></i><i></i></span></div>`
-      :`<div class="waiting">${nameOf(h.toAct)} 出牌中<span class="dots"><i></i><i></i><i></i></span></div>`;
+      :`<div class="waiting">${nameOf(h.toAct)} 出牌中<span class="dots"><i></i><i></i><i></i></span></div><button class="btn fold pre" data-a="fold" id="prefold" title="不等前面的人，轮到你要跟注时直接 Fold">提前 Fold</button>`;
+    const pf=$('#prefold');if(pf) pf.onclick=()=>{pf.disabled=true;preFold();};
     return;
   }
   const c=curBet(),toCall=c-h.bet[0],stack=S.P[0].stack,maxTo=h.bet[0]+stack;
   const minTo=Math.min(maxTo,c===0?BB:c+h.lastRaise),canRaise=stack>toCall&&live().some(i=>i!==0&&S.P[i].stack>0),pt=potTotal();
-  st.innerHTML=`轮到你 · ${posName(0)} · ${STREET[h.street]} · 总底池 <b>${pt}</b>${toCall>0?` · 要跟 <b>${Math.min(toCall,stack)}</b>`:''}`;
+  st.innerHTML=`${h.freeCheck?'没人下注，可以免费看牌，没帮你 Fold · ':''}轮到你 · ${posName(0)} · ${STREET[h.street]} · 总底池 <b>${pt}</b>${toCall>0?` · 要跟 <b>${Math.min(toCall,stack)}</b>`:''}`;
   let html='';
   if(toCall>0) html+=`<button class="btn fold" data-a="fold">Fold</button>`;
   html+=toCall>0?`<button class="btn call" data-a="call">${fmtAction(actionName(0,'call'))}</button>`:`<button class="btn call" data-a="check">Check</button>`;
@@ -1758,6 +1778,18 @@ function renderActions(){
   if(rz){setR(fromPos(+rz.value));rz.oninput=()=>setR(fromPos(+rz.value));el.querySelectorAll('.q').forEach(b=>b.onclick=()=>setR(b.dataset.v));}
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.disabled=true);
     const a=b.dataset.a;doAction(0,a,a==='raise'?+rb.dataset.v:0);});
+}
+// 提前 Fold: play the bots up to your turn at once, then fold there (the coach grades it as usual);
+// if nobody bet and checking is free, stop and hand the decision back to you
+function preFold(){
+  const h=S.h;if(!h||h.over||h.runningOut||h.folded[0]||h.toAct===0) return;
+  h.botTok=(h.botTok||0)+1; // cancel the bot timer that is already waiting
+  const saveDelay=maybeBot;let guard=0;maybeBot=()=>{};
+  while(!h.over&&!h.runningOut&&h.toAct>0&&guard++<400) botAct(h);
+  maybeBot=saveDelay;
+  if(!h.over&&h.toAct===0&&!h.folded[0]&&curBet()>h.bet[0]){doAction(0,'fold');fastForward();return;}
+  if(!h.over&&h.toAct===0) h.freeCheck=true;
+  render();
 }
 // after you fold: let the bots finish the hand instantly
 function fastForward(){

@@ -14,6 +14,11 @@
 (function (global) {
   'use strict';
 
+  // 2026-12-08 起正式地址是 /rs-agent/；同一套文件仍发布在 /briefs/agent/，从旧地址进来直接跳过去。
+  if (global.location && /^\/briefs\/agent(\/|$)/.test(global.location.pathname)) {
+    global.location.replace('/rs-agent/' + global.location.search + global.location.hash);
+  }
+
   // runtime.json 由本机隧道守护进程更新。每次页面加载都带时间戳读取，
   // 避免 CloudBase CDN / 浏览器继续使用已经失效的临时隧道地址。
   // 仅接受 HTTPS 的 Tailscale 或 trycloudflare.com 地址，其他值忽略。
@@ -21,7 +26,8 @@
   if (typeof XMLHttpRequest !== 'undefined') {
     try {
       var runtimeRequest = new XMLHttpRequest();
-      runtimeRequest.open('GET', './runtime.json?_=' + Date.now(), false);
+      // 隧道守护进程（research-os）只往 /briefs/agent/runtime.json 发布，新旧地址都读这一份。
+      runtimeRequest.open('GET', '/briefs/agent/runtime.json?_=' + Date.now(), false);
       runtimeRequest.send(null);
       if (runtimeRequest.status >= 200 && runtimeRequest.status < 300) {
         var runtimeConfig = JSON.parse(runtimeRequest.responseText || '{}');
