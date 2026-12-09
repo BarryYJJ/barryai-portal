@@ -99,7 +99,8 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 
   .dock .actions .btn.call{grid-row:3;grid-column:2}
   .dock .actions #rbtn{grid-row:3;grid-column:3}
   .dock .actions .waiting,.actions .next{grid-column:1/-1;justify-self:center}
-  .dock .actions .btn.pre{grid-row:auto;grid-column:1/-1;justify-self:center;min-width:44%;padding:9px 16px}
+  .dock .actions .btn.pre{grid-row:1;grid-column:1}
+  .dock .actions .pre+.waiting{grid-row:1;grid-column:2/-1;justify-self:center}
 }
 .who{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:4px 12px 4px 6px}
 .who .nm{font-family:var(--f-display);font-weight:700;font-size:15px}
@@ -136,9 +137,11 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 
 .deck .card:nth-child(2){transform:translate(-2px,2px)}
 .fly{position:absolute;z-index:20;transform-origin:0 0;pointer-events:none;margin:0}
 .card.red{color:var(--card-red)}
-.card .cr{position:absolute;top:4px;left:6px;font-weight:800;font-size:calc(var(--cw)*.31);line-height:1;letter-spacing:-.04em}
-.card .cs{position:absolute;top:calc(var(--cw)*.36);left:6px;font-size:calc(var(--cw)*.22);line-height:1}
-.card .cb{position:absolute;right:5px;bottom:3px;font-size:calc(var(--cw)*.55);line-height:1}
+.card .cr{position:absolute;top:9%;left:12%;font-weight:800;font-size:calc(var(--cw)*.36);line-height:1;letter-spacing:-.04em}
+/* no small suit under the rank: the big suit in the corner already says it, and the small one ran into tall letters like Q */
+.card .cs{display:none}
+/* rank and suit sit the same distance in from their corners */
+.card .cb{position:absolute;right:12%;bottom:9%;font-size:calc(var(--cw)*.5);line-height:1}
 .card.back{background:repeating-linear-gradient(45deg,#7a1e19 0 5px,#932a20 5px 10px);border:3px solid #f1ebdd}
 .card.back.blue{background:repeating-linear-gradient(45deg,#1d3f73 0 5px,#2a5594 5px 10px)}
 .deck{transition:opacity .3s,transform .3s}
@@ -1456,13 +1459,13 @@ const pixel=()=>PX_THEMES.includes(THEME);
 const PX_SUIT=[["...#...","..###..",".#####.","#######","#######","...#...","..###.."],
   [".##.##.","#######","#######","#######",".#####.","..###..","...#..."],
   ["...#...","..###..",".#####.","#######",".#####.","..###..","...#..."],
-  ["..###..","..###..","##.#.##","#######","##.#.##","...#...","..###.."]]
+  ["..###..","..###..","#######","#######","##.#.##","...#...","..###.."]]
   .map(rows=>`<svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${rows.flatMap((r,y)=>[...r].map((ch,x)=>ch==='#'?`M${x} ${y}h1v1h-1z`:'')).join('')}"/></svg>`);
 // vector suits for the card faces: font glyphs turn into colour emoji on iPhone when a theme font has no suit symbols
 const SUIT_SVG=['<path d="M50 4C38 22 8 37 8 60c0 13 10 22 22 22 7 0 13-3 16-8-1 9-5 16-12 22h32c-7-6-11-13-12-22 3 5 9 8 16 8 12 0 22-9 22-22C92 37 62 22 50 4z"/>',
   '<path d="M50 93C29 75 6 58 6 33 6 18 17 7 31 7c9 0 15 5 19 12 4-7 10-12 19-12 14 0 25 11 25 26 0 25-23 42-44 60z"/>',
   '<path d="M50 3 87 50 50 97 13 50z"/>',
-  '<circle cx="50" cy="27" r="21"/><circle cx="27" cy="59" r="21"/><circle cx="73" cy="59" r="21"/><path d="M40 40h20v20H40zM46 62h8c1 13 5 23 12 31H34c7-8 11-18 12-31z"/>']
+  '<circle cx="50" cy="27" r="21"/><circle cx="27" cy="59" r="21"/><circle cx="73" cy="59" r="21"/><path d="M38 38h24v28H38zM46 60h8c1 15 5 25 12 33H34c7-8 11-18 12-33z"/>']
   .map(p=>`<svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">${p}</svg>`);
 function applyTheme(t){
   THEME=THEMES.includes(t)?t:'classic';
@@ -1481,7 +1484,7 @@ function applyTheme(t){
 function cardHTML(c,cls=''){
   if(c==null) return `<div class="card back ${blueHand()?'blue':''} ${cls}"></div>`;
   const s=c&3,su=pixel()?PX_SUIT[s]:SUIT_SVG[s];
-  return `<div class="card ${s===1||s===2?'red':''} ${cls}" aria-label="${lbl(c)}"><span class="cr">${RL(c>>2)}</span><span class="cs">${su}</span><span class="cb">${su}</span></div>`;
+  return `<div class="card ${s===1||s===2?'red':''} ${cls}" aria-label="${lbl(c)}"><span class="cr">${RL(c>>2)}</span><span class="cb">${su}</span></div>`;
 }
 function pileHTML(amount,cap=7){
   let rem=amount;const cols=[];
@@ -1748,7 +1751,7 @@ function renderActions(){
     st.innerHTML=`总底池 <b>${potTotal()}</b>${h.folded[0]?' · 你已 Fold':''}`;
     el.innerHTML=h.folded[0]
       ?`<div class="waiting">已 Fold，快进到结果<span class="dots"><i></i><i></i><i></i></span></div>`
-      :`<div class="waiting">${nameOf(h.toAct)} 出牌中<span class="dots"><i></i><i></i><i></i></span></div><button class="btn fold pre" data-a="fold" id="prefold" title="不等前面的人，轮到你要跟注时直接 Fold">提前 Fold</button>`;
+      :`<button class="btn fold pre" data-a="fold" id="prefold" title="不等前面的人，轮到你要跟注时直接 Fold">Fold</button><div class="waiting">${nameOf(h.toAct)} 出牌中<span class="dots"><i></i><i></i><i></i></span></div>`;
     const pf=$('#prefold');if(pf) pf.onclick=()=>{pf.disabled=true;preFold();};
     return;
   }
