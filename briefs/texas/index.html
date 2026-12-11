@@ -10,7 +10,30 @@
 <link rel="apple-touch-icon" href="/texas/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Hold'em">
 <title>Hold'em</title>
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+/* 在线模式 */
+.brand h1{-webkit-user-select:none;user-select:none;cursor:default;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html.online #modeseg,html.online #settlebtn,html.online #resetbtn{display:none}
+.olveil{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.olkey{width:min(260px,80vw);font:16px var(--f-num);padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);outline:none}
+.olbox{width:min(420px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--ink);box-sizing:border-box}
+.olbox h2{margin:0 0 6px;font-size:18px}
+.olbox .why{color:var(--muted);font-size:13px;margin:0 0 12px}
+.olbox input{font:15px var(--f-body);padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--room);color:var(--ink);min-width:0;flex:1;box-sizing:border-box}
+.olf{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);margin-bottom:12px}
+.olrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.olrow.end{justify-content:space-between;margin:14px 0 0}
+.olrow .btn{padding:9px 16px}
+.olcode{font-family:var(--f-num);letter-spacing:.12em;color:var(--brass)}
+.olppl{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.olppl li{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.olppl li small{font-size:11px;color:var(--brass)}
+.olppl li.bot{color:var(--muted);border-style:dashed}
+.olerr{color:var(--bad);font-size:13px;margin:6px 0 0}
+small.away,.olppl li small.away{color:var(--muted)}
+.oltime{font-family:var(--f-num);margin-right:6px}
+#oltimer.low{color:var(--bad)}
+</style>
 <style>
 /* Layout: a card-room table seen from your chair; felt oval left, coach + hand log on a side rail (stacks under on phones). One deliberate dark world. */
 :root{
@@ -971,7 +994,7 @@ let S=null;
 const N=()=>S.mode;
 const posName=(i,btn)=>MODES[S.mode].pos[(i-(btn??S.button)+S.mode)%S.mode];
 const nameOf=i=>i===0?'你':S.P[i].name;
-function save(){try{localStorage.setItem('holdem-v2',JSON.stringify(S.base));}catch(e){}}
+function save(){if(S&&S.online) return;try{localStorage.setItem('holdem-v2',JSON.stringify(S.base));}catch(e){}}
 function snapBase(){S.base={mode:S.mode,stacks:S.P.map(p=>p.stack),hand:S.hand,button:S.button,coach:S.coach,bought:S.bought,sess:S.sess};}
 const newSess=()=>({t:Date.now(),hands:0,g:{},m:{}});
 // styles are dealt out at random every time the page loads or the table changes, so a name never tells you how someone plays
@@ -1086,7 +1109,18 @@ function proceed(){
   if(!canAct(h.toAct)) h.toAct=nextActor(h.toAct);
   render();maybeBot();
 }
+// grade your action against the coach and keep it for the review and the session summary
+function gradeDecision(adv,type,raiseTo,txt){
+  const h=S.h,ev=evaluate(adv,type,raiseTo);(h.decisions=h.decisions||[]).push({st:h.street,txt,adv,ev});
+  const ss=S.sess;ss.g[ev.g]=(ss.g[ev.g]||0)+1;
+  if(ev.g==='bad'||ev.g==='warn'){const key=(h.street?'翻牌后':'翻牌前')+' · '+ev.label.replace(/（.*?）/g,'').replace(/[：:].*$/,'');
+    const m=ss.m[key]=ss.m[key]||{n:0,ex:''};m.n++;m.ex=`第 ${S.hand} 手 ${h.holes[0].map(lbl).join('')}，${STREET[h.street]} ${txt}，建议 ${adv.tip.replace(/。$/,'')}`;
+    (m.list=m.list||[]).push({h:S.hand,pos:posName(0),c:h.holes[0].map(lbl).join(''),st:h.street,you:txt,tip:adv.tip.replace(/。$/,''),g:ev.g,d:ev.text,bd:h.board.slice(0,[0,3,4,5][h.street]).map(lbl).join('')});
+    if(m.list.length>60) m.list.shift();}
+  return ev;
+}
 function doAction(p,type,raiseTo){
+  if(S.online) return olAct(p,type,raiseTo);
   const h=S.h;if(!h||h.over||h.toAct!==p||h.runningOut) return;
   if(p===0) h.freeCheck=false;
   const c=curBet(),toCall=c-h.bet[p];
@@ -1095,12 +1129,7 @@ function doAction(p,type,raiseTo){
   if(type==='call'&&toCall<=0) type='check';
   if(type==='raise'){raiseTo=Math.min(Math.max(raiseTo,c+1),h.bet[p]+S.P[p].stack);if(raiseTo<=c) type=toCall>0?'call':'check';}
   const A=actionName(p,type,raiseTo),txt=fmtAction(A),pb=potTotal();
-  let ev=null;if(adv){ev=evaluate(adv,type,raiseTo);(h.decisions=h.decisions||[]).push({st:h.street,txt,adv,ev});
-    const ss=S.sess;ss.g[ev.g]=(ss.g[ev.g]||0)+1;
-    if(ev.g==='bad'||ev.g==='warn'){const key=(h.street?'翻牌后':'翻牌前')+' · '+ev.label.replace(/（.*?）/g,'').replace(/[：:].*$/,'');
-      const m=ss.m[key]=ss.m[key]||{n:0,ex:''};m.n++;m.ex=`第 ${S.hand} 手 ${h.holes[0].map(lbl).join('')}，${STREET[h.street]} ${txt}，建议 ${adv.tip.replace(/。$/,'')}`;
-      (m.list=m.list||[]).push({h:S.hand,pos:posName(0),c:h.holes[0].map(lbl).join(''),st:h.street,you:txt,tip:adv.tip.replace(/。$/,''),g:ev.g,d:ev.text,bd:h.board.slice(0,[0,3,4,5][h.street]).map(lbl).join('')});
-      if(m.list.length>60) m.list.shift();}}
+  const ev=adv?gradeDecision(adv,type,raiseTo,txt):null;
   h.line[p].push({st:h.street,type,n:type==='raise'?h.raises:0,limp:A.name==='Limp',isRaise:type==='raise'&&c>0,faced:toCall>0,
     stab:type==='raise'&&c===0&&h.street>0&&h.checked.some((x,i)=>x&&i!==p),frac:type==='raise'?(raiseTo-c)/Math.max(pb+toCall,1):0});
   h.act[p]={t:txt,k:A.k,st:h.street};
@@ -1437,7 +1466,7 @@ function statLine(i){
 function reviewHTML(){
   const h=S.h,R=h.result,n=N();
   const rows=[...Array(n).keys()].filter(i=>i!==0).map(i=>{
-    const sc=h.board.length===5?scoreName(evalHand(h.holes[i].concat(h.board))):'';
+    const sc=h.board.length===5&&h.holes[i][0]!=null?scoreName(evalHand(h.holes[i].concat(h.board))):h.holes[i][0]==null&&!h.folded[i]?'没亮牌':'';
     return `<div class="rv"><span class="rvn">${S.P[i].name}<small>${posName(i)} · ${statLine(i)}</small></span><span class="rvc">${h.holes[i].map(c=>cardHTML(c,'mini')).join('')}</span><span class="rvs">${h.folded[i]?'Fold':sc}${R.won[i]?` · 赢 ${R.won[i]}`:''}</span></div>`;
   }).join('');
   let note='';
@@ -1528,7 +1557,7 @@ function buildSeats(){
 }
 function infoHTML(i){
   const isBtn=S.button===i,pos=posName(i);
-  return `<span class="dbtn ${isBtn?'':'off'}">${isBtn?'D':''}</span><span class="nm">${nameOf(i)}</span><span class="role">${pos}</span><span class="stk">${S.P[i].stack}</span>`;
+  return `<span class="dbtn ${isBtn?'':'off'}">${isBtn?'D':''}</span><span class="nm">${nameOf(i)}${S.online&&S.P[i].away?'<small class="away"> 离线</small>':''}</span><span class="role">${pos}</span><span class="stk">${S.P[i].stack}</span>`;
 }
 function render(){
   $('#handno').textContent=`第 ${S.hand} 手`;
@@ -1745,19 +1774,28 @@ function fromPos(p){const a=knots[0],b=knots[knots.length-1];return a+(b-a)*Math
 function renderActions(){
   const h=S.h,el=$('#actions'),st=$('#status');
   if(h.over){st.innerHTML=`你 <b>${S.P[0].stack}</b> · 本场 <b>${fmtNet()}</b>`;
+    if(S.online){
+      el.innerHTML=OL.ready===S.hand?`<div class="waiting">等其他人<span id="oltimer"></span><span class="dots"><i></i><i></i><i></i></span></div>`
+        :`<button class="btn next" id="next">下一手 →<small id="oltimer"></small></button>`;
+      const nx=$('#next');if(nx){nx.onclick=()=>{OL.ready=S.hand;olSend({t:'ready'});renderActions();};nx.focus({preventScroll:true});}
+      olTick();return;}
     el.innerHTML=`<button class="btn next" id="next">下一手 →</button>`;$('#next').onclick=newHand;$('#next').focus({preventScroll:true});return;}
   if(h.runningOut){st.textContent='All-in，直接发完公共牌';el.innerHTML=`<div class="waiting">发牌中<span class="dots"><i></i><i></i><i></i></span></div>`;return;}
   if(h.toAct!==0){
     st.innerHTML=`总底池 <b>${potTotal()}</b>${h.folded[0]?' · 你已 Fold':''}`;
+    const tm=S.online&&S.P[h.toAct]&&S.P[h.toAct].human?'<span id="oltimer"></span>':'';
     el.innerHTML=h.folded[0]
-      ?`<div class="waiting">已 Fold，快进到结果<span class="dots"><i></i><i></i><i></i></span></div>`
-      :`<button class="btn fold pre" data-a="fold" id="prefold" title="不等前面的人，轮到你要跟注时直接 Fold">Fold</button><div class="waiting">${nameOf(h.toAct)} 出牌中<span class="dots"><i></i><i></i><i></i></span></div>`;
+      ?`<div class="waiting">${S.online?'已 Fold，等这手打完':'已 Fold，快进到结果'}<span class="dots"><i></i><i></i><i></i></span></div>`
+      :S.online&&OL.prefold===S.hand
+      ?`<button class="btn fold pre" data-a="fold" id="prefold" disabled>已选 Fold</button><div class="waiting">${nameOf(h.toAct)} 出牌中${tm}<span class="dots"><i></i><i></i><i></i></span></div>`
+      :`<button class="btn fold pre" data-a="fold" id="prefold" title="不等前面的人，轮到你要跟注时直接 Fold">Fold</button><div class="waiting">${nameOf(h.toAct)} 出牌中${tm}<span class="dots"><i></i><i></i><i></i></span></div>`;
+    if(tm) olTick();
     const pf=$('#prefold');if(pf) pf.onclick=()=>{pf.disabled=true;preFold();};
     return;
   }
   const c=curBet(),toCall=c-h.bet[0],stack=S.P[0].stack,maxTo=h.bet[0]+stack;
   const minTo=Math.min(maxTo,c===0?BB:c+h.lastRaise),canRaise=stack>toCall&&live().some(i=>i!==0&&S.P[i].stack>0),pt=potTotal();
-  st.innerHTML=`${h.freeCheck?'没人下注，可以免费看牌，没帮你 Fold · ':''}轮到你 · ${posName(0)} · ${STREET[h.street]} · 总底池 <b>${pt}</b>${toCall>0?` · 要跟 <b>${Math.min(toCall,stack)}</b>`:''}`;
+  st.innerHTML=`${S.online?'<b id="oltimer" class="oltime"></b>':''}${h.freeCheck?'没人下注，可以免费看牌，没帮你 Fold · ':''}轮到你 · ${posName(0)} · ${STREET[h.street]} · 总底池 <b>${pt}</b>${toCall>0?` · 要跟 <b>${Math.min(toCall,stack)}</b>`:''}`;
   let html='';
   if(toCall>0) html+=`<button class="btn fold" data-a="fold">Fold</button>`;
   html+=toCall>0?`<button class="btn call" data-a="call">${fmtAction(actionName(0,'call'))}</button>`:`<button class="btn call" data-a="check">Check</button>`;
@@ -1781,10 +1819,12 @@ function renderActions(){
   if(rz){setR(fromPos(+rz.value));rz.oninput=()=>setR(fromPos(+rz.value));el.querySelectorAll('.q').forEach(b=>b.onclick=()=>setR(b.dataset.v));}
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.disabled=true);
     const a=b.dataset.a;doAction(0,a,a==='raise'?+rb.dataset.v:0);});
+  if(S.online) olTick();
 }
 // 提前 Fold: play the bots up to your turn at once, then fold there (the coach grades it as usual);
 // if nobody bet and checking is free, stop and hand the decision back to you
 function preFold(){
+  if(S.online){OL.prefold=S.hand;afterAnim();return;}
   const h=S.h;if(!h||h.over||h.runningOut||h.folded[0]||h.toAct===0) return;
   h.botTok=(h.botTok||0)+1; // cancel the bot timer that is already waiting
   const saveDelay=maybeBot;let guard=0;maybeBot=()=>{};
@@ -1909,6 +1949,7 @@ function bindUI(){
     const m=+b.dataset.mode;
     armBtn(b,MODES[m].label,'切换并重开？',()=>{if(m!==S.mode) setMode(m);});
   });
+  olInit();
   const msg=t=>{$('#histmsg').textContent=t;};
   const copy=n=>{
     if(!S.hist.length){msg('还没有牌谱可以复制。');return;}
@@ -1924,6 +1965,150 @@ function bindUI(){
     const k=e.key.toLowerCase(),btn=s=>{const b=document.querySelector(s);if(b&&!b.disabled){e.preventDefault();b.click();}};
     if(k==='f') btn('[data-a="fold"]');else if(k==='c') btn('[data-a="call"],[data-a="check"]');else if(k==='r') btn('#rbtn');else if(k==='n'||k==='enter'&&S.h.over) btn('#next');
   });
+}
+/* ---------- 在线模式：连点三下标题 → 输入 texas → 开房间和朋友同桌，空位机器人补满 ---------- */
+// The server deals and runs the bots; this page only shows your seat's view and sends your actions.
+const OL_WS=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'ws://127.0.0.1:8790/':'wss://yjjs-mac-mini.tail2151f3.ts.net:10000/holdem';
+const OL={ws:null,code:null,lobby:null,dec:{},prefold:-1,ready:-1,deadAt:0,nextAt:0,retry:0,want:null,timer:null,recorded:-1,err:''};
+const olToken=()=>{try{let t=localStorage.getItem('holdem-ol-token');if(!t){t=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('holdem-ol-token',t);}return t;}catch(e){return 'x'+Math.random();}};
+const olName=v=>{try{if(v!=null) localStorage.setItem('holdem-ol-name',v);return localStorage.getItem('holdem-ol-name')||'';}catch(e){return v||'';}};
+const olEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function olInit(){
+  // three quick clicks on the title open a bare input box; nothing on the page hints at it
+  const t=$('.brand h1');let n=0,last=0;
+  t.addEventListener('mousedown',e=>{if(e.detail>1) e.preventDefault();});
+  t.addEventListener('click',()=>{const now=Date.now();n=now-last<600?n+1:1;last=now;if(n>=3){n=0;olSecret();}});
+  const code=new URLSearchParams(location.search).get('room');
+  if(code&&/^\d{4}$/.test(code)) olLobby(code);
+}
+function olSecret(){
+  if($('#olsecret')) return;
+  const d=document.createElement('div');d.id='olsecret';d.className='olveil';
+  d.innerHTML=`<input id="olkey" class="olkey" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="输入">`;
+  document.body.appendChild(d);const k=$('#olkey');k.focus();
+  const close=()=>d.remove();
+  d.addEventListener('mousedown',e=>{if(e.target===d) close();});
+  k.addEventListener('keydown',e=>{if(e.key==='Escape') close();});
+  k.addEventListener('input',()=>{if(k.value.trim().toLowerCase()==='texas'){close();olLobby();}});
+}
+function olSend(o){if(OL.ws&&OL.ws.readyState===1) OL.ws.send(JSON.stringify({...o,token:olToken()}));}
+// send a message, opening the connection first if needed; a dropped connection rejoins the same seat by itself
+function olConnect(msg){
+  if(OL.ws&&OL.ws.readyState===1){if(msg) olSend(msg);return;}
+  if(msg) OL.want=msg;
+  if(OL.ws&&OL.ws.readyState===0) return;
+  const ws=new WebSocket(OL_WS);OL.ws=ws;
+  ws.onopen=()=>{OL.retry=0;OL.err='';const w=OL.want;OL.want=null;if(w) olSend(w);olPaint();};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}olOn(m);};
+  ws.onclose=()=>{if(OL.ws!==ws) return;OL.ws=null;
+    if(OL.code){OL.err='连接断了，正在重连…';olPaint();setTimeout(()=>{if(!OL.ws&&OL.code) olConnect({t:'join',code:OL.code,name:olName()});},Math.min(1000*++OL.retry,5000));}
+    else{OL.err='连不上牌桌服务器，稍后再试';olPaint();}};
+}
+function olOn(m){
+  if(m.t==='err'){OL.err=m.msg;olPaint();return;}
+  if(m.t==='closed'||m.t==='kicked'){OL.code=null;OL.lobby=null;OL.err=m.t==='kicked'?'你在别的窗口打开了这个房间':'房间已关闭';olPaint();return;}
+  if(m.t==='lobby'){
+    OL.code=m.code;OL.lobby=m;OL.err='';
+    try{const u=new URL(location.href);u.searchParams.set('room',m.code);history.replaceState(null,'',u);}catch(e){}
+    olPaint();olHeader();return;}
+  if(m.t==='view') olView(m);
+}
+function olView(m){
+  if(!S.online){
+    S={online:true,mode:m.mode,P:m.P,hand:m.hand,button:m.button,coach:S.coach,bought:m.bought,h:null,base:null,hist:S.hist,sess:newSess(),prof:{},settled:false};
+    $('#prevhand').innerHTML='';$('#prevhand')._h='';buildSeats();olHeader();
+    const v=$('#olveil');if(v) v.remove();
+  }
+  const prev=S.h,same=prev&&S.hand===m.hand;
+  if(m.mode!==S.mode){S.mode=m.mode;buildSeats();}
+  S.P=m.P;S.hand=m.hand;S.button=m.button;S.bought=m.bought;
+  const h=m.h;h.decisions=OL.dec[m.hand]=OL.dec[m.hand]||[];
+  if(same&&prev.evalOpen!=null) h.evalOpen=prev.evalOpen;
+  OL.deadAt=m.deadline!=null?Date.now()+m.deadline:0;OL.nextAt=m.next!=null?Date.now()+m.next:0;
+  S.h=h;
+  // pre-selected Fold: fold the moment it is your turn and costs something; a free check hands it back to you
+  if(OL.prefold===m.hand&&!h.over&&h.toAct===0&&!h.runningOut&&!h.folded[0]){
+    if(curBet()>h.bet[0]){OL.prefold=-1;olAct(0,'fold');}else{OL.prefold=-1;h.freeCheck=true;}
+  }
+  if(h.over&&OL.recorded!==m.hand) olRecord();
+  render();if(!animating) afterAnim();
+}
+function olAct(p,type,raiseTo){
+  const h=S.h;if(p!==0||!h||h.over||h.toAct!==0||h.runningOut) return;
+  const key=S.hand+'|'+h.path.length;if(OL.sent===key) return;OL.sent=key;
+  const c=curBet(),toCall=c-h.bet[0];
+  if(type==='check'&&toCall>0) type='call';
+  if(type==='call'&&toCall<=0) type='check';
+  if(type==='raise'){raiseTo=Math.min(Math.max(raiseTo,c+1),h.bet[0]+S.P[0].stack);if(raiseTo<=c) type=toCall>0?'call':'check';}
+  const adv=advise();if(adv) gradeDecision(adv,type,raiseTo,fmtAction(actionName(0,type,raiseTo)));
+  h.freeCheck=false;olSend({t:'act',hand:S.hand,type,to:raiseTo||0});
+}
+function olRecord(){
+  // the hand goes into the same hand history as offline play, so it can be copied to Claude
+  const h=S.h;OL.recorded=S.hand;S.sess.hands++;
+  (S.sess.sp=S.sess.sp||[]).push(S.P.map(p=>p.stack));if(S.sess.sp.length>40) S.sess.sp.shift();
+  S.hist.push({n:S.hand,mode:N(),players:S.P.map((p,i)=>({name:nameOf(i),pos:posName(i),cards:h.holes[i][0]==null?'(没亮牌)':h.holes[i].map(lbl).join(' ')})),
+    log:h.log.slice(1).map(l=>l.t),end:`你 ${S.P[0].stack}（在线房间 ${OL.code}，本场盈亏 ${fmtNet()}）`});
+  if(S.hist.length>300) S.hist.splice(0,S.hist.length-300);
+  saveHist();renderHist();
+}
+function olTick(){
+  clearInterval(OL.timer);
+  const step=()=>{const el=$('#oltimer');if(!el){clearInterval(OL.timer);return;}
+    const h=S.h,at=h&&h.over?OL.nextAt:OL.deadAt,s=at?Math.max(0,Math.ceil((at-Date.now())/1000)):0;
+    el.textContent=!at?'':h&&h.over?` ${s}s`:` ${s} 秒`;el.classList.toggle('low',!h.over&&s<=10&&s>0);};
+  step();OL.timer=setInterval(step,500);
+}
+function olHeader(){
+  const on=!!OL.code;document.documentElement.classList.toggle('online',on);
+  let b=$('#olbtn');
+  if(on&&!b){b=document.createElement('button');b.id='olbtn';b.className='ghost';$('#coachbtn').before(b);b.onclick=()=>olLobby();}
+  if(b) b.textContent=on?`房间 ${OL.code} · ${OL.lobby?OL.lobby.players.length:1} 人`:'';
+  if(b&&!on) b.remove();
+}
+function olLobby(code){
+  if(code){OL.join=code;if(olName()) OL.want={t:'join',code,name:olName()};}
+  let v=$('#olveil');
+  if(!v){v=document.createElement('div');v.id='olveil';v.className='olveil';v.innerHTML='<div class="olbox" role="dialog" aria-label="在线房间"></div>';document.body.appendChild(v);
+    v.addEventListener('mousedown',e=>{if(e.target===v&&S.online) v.remove();});}
+  if(!OL.ws) olConnect(OL.code?{t:'join',code:OL.code,name:olName()}:OL.want);
+  olPaint();
+}
+function olPaint(){
+  olHeader();
+  const v=$('#olveil');if(!v) return;const box=v.querySelector('.olbox'),L=OL.lobby,err=OL.err?`<p class="olerr">${olEsc(OL.err)}</p>`:'';
+  if(!L){
+    box.innerHTML=`<h2>在线房间</h2><p class="why">最多 6 人，2 人就能开局，空位用机器人补满。筹码是虚拟分。</p>
+      <label class="olf">你的名字<input id="olname" maxlength="12" value="${olEsc(olName())}" autocomplete="off"></label>
+      <div class="olrow"><button class="btn call" id="olcreate">开个房间</button></div>
+      <div class="olrow"><input id="olcode" inputmode="numeric" maxlength="4" placeholder="4 位房间码" value="${olEsc(OL.join||'')}"><button class="btn" id="oljoin">加入</button></div>
+      ${err}<div class="olrow end"><button class="ghost" id="olquit">回单机</button></div>`;
+    const nm=()=>{const n=$('#olname').value.trim();if(!n){OL.err='先起个名字';olPaint();return null;}olName(n);return n;};
+    $('#olcreate').onclick=()=>{const n=nm();if(n) olConnect({t:'create',name:n});};
+    $('#oljoin').onclick=()=>{const n=nm(),c=$('#olcode').value.trim();if(!n) return;if(!/^\d{4}$/.test(c)){OL.err='房间码是 4 位数字';olPaint();return;}OL.join=c;olConnect({t:'join',code:c,name:n});};
+    $('#olcode').onkeydown=e=>{if(e.key==='Enter') $('#oljoin').click();};
+    $('#olquit').onclick=olQuit;
+    return;
+  }
+  const me=L.players.find(p=>p.name===L.you),link=`${location.origin}${location.pathname}?room=${L.code}`;
+  box.innerHTML=`<h2>房间 <span class="olcode">${L.code}</span></h2>
+    <p class="why">把房间码或链接发给朋友，打开就能入座。${L.started?'牌局进行中，新来的人下一手入座。':''}</p>
+    <div class="olrow"><input id="ollink" readonly value="${olEsc(link)}"><button class="ghost" id="olcopy">复制链接</button></div>
+    <ul class="olppl">${L.players.map(p=>`<li><b>${olEsc(p.name)}</b>${p.host?'<small>房主</small>':''}${p.name===L.you?'<small>你</small>':''}${p.online?'':'<small class="away">离线</small>'}${L.started&&!p.seated?'<small>下一手入座</small>':''}</li>`).join('')}
+      ${[...Array(Math.max(0,6-L.players.length))].map(()=>'<li class="bot">机器人</li>').join('')}</ul>
+    ${err}
+    <div class="olrow end">${!L.started?(L.isHost?`<button class="btn call" id="olstart" ${L.players.length<2?'disabled':''}>${L.players.length<2?'等朋友进来（至少 2 人）':'开局'}</button>`:'<span class="why">等房主开局</span>'):(S.online?'<button class="btn" id="olback">回到牌桌</button>':'<span class="why">下一手开始时入座</span>')}
+      <button class="ghost" id="olquit">退出房间</button></div>`;
+  $('#olcopy').onclick=()=>{const i=$('#ollink');i.select();try{navigator.clipboard.writeText(i.value);}catch(e){document.execCommand('copy');}$('#olcopy').textContent='已复制';};
+  const st=$('#olstart');if(st) st.onclick=()=>olSend({t:'start'});
+  const bk=$('#olback');if(bk) bk.onclick=()=>v.remove();
+  $('#olquit').onclick=olQuit;
+}
+function olQuit(){
+  olSend({t:'leave'});OL.code=null;
+  try{const ws=OL.ws;OL.ws=null;ws&&ws.close();}catch(e){}
+  // back to the offline table exactly as you left it
+  location.href=location.pathname;
 }
 window.claude?.hot?.snapshot?.(()=>S&&S.base);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
