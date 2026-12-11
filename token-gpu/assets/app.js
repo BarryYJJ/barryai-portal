@@ -167,7 +167,7 @@
       points.forEach(function (p) {
         var text = series.label + '：' + p.date + ' = ' + fmt(p.value, decimals);
         var circle = svgEl('circle', {
-          cx: p.x, cy: p.y, r: 3.4, class: 'chart-point', style: 'fill:' + series.color,
+          cx: p.x, cy: p.y, r: options.pointRadius || 3.4, class: 'chart-point' + (options.pointClass ? ' ' + options.pointClass : ''), style: 'fill:' + series.color,
           tabindex: '0', role: 'img', 'aria-label': text,
         });
         var title = svgEl('title', {});
@@ -199,8 +199,9 @@
   var COMPARISON_DAY = 86400000;
   var COMPARISON_SERIES = [
     { key: 'expenditure', block: 'token', label: 'Token 综合支出', axis: 'left', color: '#111111' },
-    { key: 'neo_h100', block: 'gpu', model: 'H100', label: 'Neo-cloud H100', axis: 'right', color: '#2463c5' },
-    { key: 'neo_b200', block: 'gpu', model: 'B200', label: 'Neo-cloud B200', axis: 'right', color: '#d97706' },
+    // 2026-12-11：H100/B200 两条改用 Ornn 日度结算指数（B200、H200），B300 仍用 Silicon Data（Ornn 无 B300）
+    { key: 'ornn_b200', block: 'ornn', sourceKey: 'b200', model: 'B200', label: 'Ornn B200', axis: 'right', color: '#d62828' },
+    { key: 'ornn_h200', block: 'ornn', sourceKey: 'h200', model: 'H200', label: 'Ornn H200', axis: 'right', color: '#2463c5' },
     { key: 'neo_b300', block: 'gpu', model: 'B300', label: 'Neo-cloud B300', axis: 'right', color: '#8b5a2b' }
   ];
 
@@ -220,11 +221,12 @@
       var s = Object.assign({}, identity, { baseDate: baseDate, base: null, latest: null, change: null, points: [], status: 'missing-series' });
       var block = doc[identity.block];
       if (!block || !Array.isArray(block.series)) return s;
-      var matches = block.series.filter(function (item) { return item && item.key === s.key; });
+      var sourceKey = identity.sourceKey || s.key;
+      var matches = block.series.filter(function (item) { return item && item.key === sourceKey; });
       if (matches.length !== 1) { s.status = matches.length ? 'invalid-identity' : 'missing-series'; return s; }
       var source = matches[0];
       if (block.unit !== (s.axis === 'left' ? 'USD/1M tokens' : 'USD/GPU-hour') ||
-          (s.axis === 'right' && (source.group !== 'neo' || source.model !== s.model))) {
+          (s.axis === 'right' && (identity.block === 'ornn' ? source.label !== s.model : (source.group !== 'neo' || source.model !== s.model)))) {
         s.status = 'invalid-identity'; return s;
       }
       var observations = Array.isArray(source.observations) ? source.observations : [];
@@ -325,8 +327,8 @@
     var titleLeft = '左轴 · USD / 1M tokens';
     var titleRight = '右轴 · GPU 指数（' + model.baseDate + ' = 100）';
     var lineH = font + 6, titleY = font + 4;
-    var stacked = plotLeft + comparisonTextWidth(titleLeft, font) + 24 + comparisonTextWidth(titleRight, font) > plotRight;
-    var titleRightY = stacked ? titleY + lineH : titleY;
+    // 2026-12-11 用户要求删掉右轴标题文字，只留左轴标题一行
+    var titleRightY = titleY;
     var baseY = titleRightY + lineH, top = baseY + 8;
     // 2026-12-08：手机也用电脑上的 884:312 宽高比，不再改成近似方图
     var plotH = Math.round(Math.max(compact ? 80 : 220, plotW * 312 / 884));
@@ -390,7 +392,7 @@
     var tickShift = Math.round(g.font * 0.35);
     var html = '<svg viewBox="0 0 ' + n(g.width) + ' ' + g.height + '" width="' + n(g.width) + '" height="' + g.height + '" style="font-size:' + g.font + 'px" role="group" aria-label="2026 Token 与 GPU 双轴价格对照，两轴均为线性">' +
       '<title>Silicon Data Token 原始价格与 Neo-cloud GPU 基准指数</title>' +
-      text(g.plotLeft, g.titleY, g.titleLeft) + text(g.plotRight, g.titleRightY, g.titleRight, 'end');
+      text(g.plotLeft, g.titleY, g.titleLeft);
     for (var t = 0; t <= g.count; t++) {
       var y = g.bottom - (g.bottom - g.top) * t / g.count;
       html += line(g.plotLeft, y, g.plotRight, y, 'comparison-grid') +
@@ -401,7 +403,7 @@
     g.xTicks.forEach(function (tick) { html += text(tick.x, g.xTickY, tick.text, tick.anchor); });
     var baseX = g.x(model.baseDate), index100 = g.right.y(100);
     html += line(baseX, g.top, baseX, g.bottom, 'comparison-base-date') + text(g.baseX, g.baseY, g.baseText, 'middle');
-    html += line(g.plotLeft, index100, g.plotRight, index100, 'comparison-base-index') + (g.width < 560 ? '' : text(g.plotRight - 5, index100 - 7, '右轴 100', 'end'));  // 手机上图矮，这行字会压线，只留虚线
+    html += line(g.plotLeft, index100, g.plotRight, index100, 'comparison-base-index');  // 2026-12-11 去掉“右轴 100”字样，只留虚线
     selected.forEach(function (s) {
       var axis = g[s.axis];
       var path = s.points.map(function (p, i) {
@@ -1091,6 +1093,7 @@
         decimals: 4, axisDecimals: 4, width: width, height: width < 600 ? 300 : 360,
         pad: { top: 16, right: 12, bottom: 34, left: 66 }, yTicks: 4,
         xTickCount: width < 600 ? 2 : 3, breakDailyGaps: true,
+        pointRadius: 1.8, pointClass: 'chart-point--quiet',  // 2026-12-11 用户要求 OTPI 圆点淡一点，悬停时再放大
         domainDates: allDates.filter(function (d) { return !cutoff || d >= cutoff; }),
         ariaLabel: 'Anthropic、OpenAI、Google、DeepSeek Token 价格指数；共享日期轴与 USD / 1M tokens 价格轴，未归一化',
       });
