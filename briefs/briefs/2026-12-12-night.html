@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="scroll-behavior: smooth;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-12 深夜 AI 简报</title>
+<style>
+::selection { background: #d97757; color: #fff; }
+  /* Montserrat（拉丁变量字重 100–900，自托管，仅 latin 子集）；中文自然回落 PingFang SC */
+  @font-face {
+    font-family: "Montserrat";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../assets/fonts/montserrat-latin-variable.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Montserrat", "PingFang SC", -apple-system, BlinkMacSystemFont,
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    max-width: 880px; margin: 0 auto; padding: 40px 28px;
+    color: #1f2933; line-height: 1.7; background: #f7f8fa;
+    position: relative;
+  }
+  .corner-meta {
+    position: absolute;
+    top: 28px; right: 28px;
+    text-align: right;
+    font-size: 10.5px;
+    color: #9aa5b1;
+    line-height: 1.6;
+    letter-spacing: 0.2px;
+  }
+  .corner-meta .brand {
+    font-weight: 600;
+    color: #5e6b78;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .corner-meta { top: 14px; right: 12px; font-size: 9px; }
+    .corner-meta .brand { font-size: 9.5px; }
+  }
+  header {
+    border-bottom: 3px solid #1f6feb;
+    padding-bottom: 20px; margin-bottom: 28px;
+  }
+  header .kicker {
+    color: #1f6feb;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5e6b78;
+    letter-spacing: 1px;
+  }
+  .meta { color: #5e6b78; font-size: 14px; }
+  .meta strong { color: #1f6feb; font-weight: 600; }
+
+  .tldr {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border-left: 4px solid #1f6feb;
+    border-radius: 10px;
+    padding: 20px 26px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .tldr h2 {
+    margin: 0 0 12px; font-size: 13px;
+    color: #1e40af; text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 700;
+  }
+  .tldr ul {
+    margin: 0; padding-left: 20px;
+    font-size: 15px; color: #1f2933;
+    line-height: 1.75;
+  }
+  .tldr li { margin-bottom: 6px; }
+  .tldr li::marker { color: #1f6feb; }
+  .tldr-hint {
+    font-size: 11px; color: #5e6b78;
+    font-weight: 400; text-transform: none;
+    letter-spacing: 0; margin-left: 4px;
+  }
+  .tldr-jump {
+    color: inherit; text-decoration: none;
+    border-bottom: 1px dashed rgba(31, 111, 235, 0.35);
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .tldr-jump:hover {
+    color: #1f6feb;
+    border-bottom-color: #1f6feb;
+    border-bottom-style: solid;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #ffffff; border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h3 {
+    margin: 0 0 14px; font-size: 13px; color: #5e6b78;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 14px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: #5e6b78; }
+  .stat-row .value {
+    font-weight: 600; color: #1a1a1a; font-variant-numeric: tabular-nums;
+  }
+  .stat-row .value.hi { color: #1f6feb; }
+
+  .hot-kw { margin-top: 2px; }
+  .hot-kw-chart {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .hot-kw-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .hot-kw-row .kw-name {
+    color: #5e6b78; font-weight: 500;
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hot-kw-row .bar-track {
+    background: #fef3e2; border-radius: 4px;
+    height: 14px; overflow: hidden; position: relative;
+  }
+  .hot-kw-row .bar-fill {
+    background: linear-gradient(90deg, #fb923c, #ea580c);
+    height: 100%; border-radius: 4px;
+    min-width: 2px;
+  }
+  .hot-kw-row .kw-count {
+    color: #c2410c; font-weight: 700;
+    text-align: left; font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topics-section h2 {
+    margin: 8px 0 16px; font-size: 18px; color: #1a1a1a;
+    border-left: 3px solid #1f6feb; padding-left: 12px;
+  }
+  .topic {
+    background: white; padding: 22px 24px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 14px;
+    border-left: 4px solid #1f6feb;
+    scroll-margin-top: 20px;
+  }
+  .topic:target {
+    box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.25);
+    animation: t-flash 1.6s ease-out;
+  }
+  @keyframes t-flash {
+    0%   { background: #ebf3ff; }
+    100% { background: white; }
+  }
+  .topic-meta {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: #5e6b78; margin-bottom: 10px;
+  }
+  .topic-meta .author { font-weight: 600; color: #1a1a1a; }
+  .topic-meta .source {
+    color: #1f6feb; font-size: 12px;
+    background: #ebf3ff; padding: 2px 8px; border-radius: 4px;
+  }
+  .topic-title {
+    font-size: 17px; font-weight: 600; color: #1a1a1a;
+    margin: 6px 0 12px; line-height: 1.45;
+  }
+  .topic-content {
+    white-space: pre-wrap; word-wrap: break-word;
+    font-size: 15px; color: #2d3748;
+  }
+  .topic-content mark, .topic-title mark {
+    background: linear-gradient(transparent 55%, #fde68a 55%);
+    color: inherit; padding: 0 1px;
+    font-weight: 600;
+  }
+  .topic-foot {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed #e5e7eb;
+    display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .kw-tags { flex: 1; min-width: 0; }
+  .kw-tag {
+    display: inline-block; background: #fff4e5; color: #c2410c;
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; margin: 2px 4px 2px 0;
+    font-weight: 500;
+  }
+  .origin-link {
+    font-size: 12px; color: #1f6feb; text-decoration: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .origin-link:hover { text-decoration: underline; }
+  .empty {
+    background: white; padding: 70px 40px; text-align: center;
+    color: #5e6b78; border-radius: 10px; font-size: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .empty .icon { font-size: 42px; margin-bottom: 14px; opacity: 0.35; }
+  footer {
+    margin-top: 50px; padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+    color: #9aa5b1; font-size: 12px; text-align: center; line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    body { padding: 24px 16px; }
+  }
+  @media print {
+    body { background: white; max-width: none; padding: 20px; font-size: 12px; }
+    .topic, .summary-grid .card, .empty { box-shadow: none; border: 1px solid #e5e7eb; }
+    .topic { page-break-inside: avoid; }
+  }
+  /* Barry RS 首页标识：48px 方块，蓝底 + 1px 白色内描边，点击回主站首页 */
+  .barry-rs-home { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+    width:48px; height:48px; flex:none; background:#1B34E8; color:#fff; text-decoration:none;
+    box-shadow:inset 0 0 0 1px #fff; line-height:1; border-radius:2px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .barry-rs-home:hover { box-shadow:inset 0 0 0 2px #fff; }
+  .barry-rs-home .brs-top { font-size:8px; font-weight:600; letter-spacing:0.12em; text-indent:0.12em; }
+  .barry-rs-home .brs-bot { font-size:18px; font-weight:800; letter-spacing:0.04em; margin-top:3px; }
+  header .barry-rs-home { margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="corner-meta">
+  <div class="brand">from BarryYJJ &nbsp;|&nbsp; 🌋 Token燃烧</div>
+  <div>v4.3 &nbsp;·&nbsp; 2026-12-12 01:30:46</div>
+  <div>仅供研究参考 &nbsp;·&nbsp; 不构成投资建议</div>
+</div>
+<header>
+  <a class="barry-rs-home" href="https://barryai.cn/" aria-label="返回 Barry RS 首页" title="返回 Barry RS 首页"><span class="brs-top" aria-hidden="true">BARRY</span><span class="brs-bot" aria-hidden="true">RS</span></a>
+  <div class="kicker">现在在交易什么</div>
+  <h1>2026-12-12 深夜 AI 简报</h1>
+  <div class="meta">
+    覆盖时段 <strong>2026-12-11 20:30</strong> &nbsp;→&nbsp; <strong>2026-12-12 01:30</strong>
+  </div>
+</header>
+
+<div class="summary-grid">
+  <div class="card">
+    <h3>本期数据</h3>
+    <div class="stat-row"><span class="label">扫描帖数</span><span class="value">32</span></div>
+    <div class="stat-row"><span class="label">AI 命中</span><span class="value hi">15 条</span></div>
+    <div class="stat-row"><span class="label">市场信息AI含量</span><span class="value">46.9%</span></div>
+    <div class="stat-row"><span class="label">时间窗</span><span class="value">5 小时</span></div>
+
+  </div>
+  <div class="card">
+    <h3>今日热词 Top 8</h3>
+    <div class="hot-kw"><div class="hot-kw-chart"><div class="hot-kw-row"><span class="kw-name">AI</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="kw-count">6</span></div><div class="hot-kw-row"><span class="kw-name">人工智能</span><div class="bar-track"><div class="bar-fill" style="width:67%"></div></div><span class="kw-count">4</span></div><div class="hot-kw-row"><span class="kw-name">OpenAI</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">Anthropic</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">Claude</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">2</span></div><div class="hot-kw-row"><span class="kw-name">生成式</span><div class="bar-track"><div class="bar-fill" style="width:17%"></div></div><span class="kw-count">1</span></div><div class="hot-kw-row"><span class="kw-name">云计算</span><div class="bar-track"><div class="bar-fill" style="width:17%"></div></div><span class="kw-count">1</span></div><div class="hot-kw-row"><span class="kw-name">DeepSeek</span><div class="bar-track"><div class="bar-fill" style="width:17%"></div></div><span class="kw-count">1</span></div></div></div>
+  </div>
+</div>
+
+<div class="tldr">
+  <h2>今日要点 <span class="tldr-hint">· 点击跳到原帖</span></h2>
+  <ul><li><a class="tldr-jump" href="#t-55521824155844884">Nscale融资未落地暂停Monarch数据中心施工，与Anthropic最高450亿美元算力合作添变数：订单再大，也得等钱到账</a></li><li><a class="tldr-jump" href="#t-14425821544811112">华翔股份押注液冷，研报预计2027年液冷收入16亿元、利润3.2亿元，冷板有望烧出第二增长曲线</a></li><li><a class="tldr-jump" href="#t-14425821541222412">优利德1.6T采样示波器预计2027年一季度发布，定价160万—180万元对标是德300多万元，AI光模块扩产带来国产仪器替代窗口</a></li><li><a class="tldr-jump" href="#t-55521824155844884">亚马逊计划2027年起推出多款Alexa移动AI设备，却因存储短缺削减内存用量：个人智能体要出门，先过内存成本关</a></li><li><a class="tldr-jump" href="#t-45548142852444218">宇树开源Unitree RobotSkills，10个技能覆盖8类任务、无需采集数据或训练模型，机器人开始走“装技能就上岗”路线</a></li><li><a class="tldr-jump" href="#t-14425821558515422">Palo Alto Networks称AI攻击令客户濒临恐慌，300—400人应急团队每周工作80小时仍缺人，攻击自动化正把安全预算推向刚需</a></li></ul>
+</div>
+
+<div class="topics-section">
+  <h2>命中内容（按时间倒序）</h2>
+  <div class="topic" id="t-45548142852844828">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:27 · 👁 195</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">CXO板块调整点评：更多是情绪...</div>
+  <div class="topic-content">CXO板块调整点评：更多是情绪和资金轮动行为，回调即是机会！
+
+事件：今日CXO板块上午出现比较大的调整，下午跌幅有所收窄，询问下跌原因的人较多。我们认为整体CXO板块内的公司走势趋同，应该更多的还是情绪和资金轮动的影响。
+
+大家讨论比较多的问题：
+1.2027NDAA法案的影响？
+12月8日，众参两院军事委员会两党领袖联合公布《2027财年国防授权法案》（FY2027 NDAA，H.R. 8800）两院协调版终稿文本（4110页，授权总额约1.141万亿美元），这个NDAA里面没有对CXO的任何新增限制。没有提及生物安全法案，无清单更新、无新增企业点名；没有提及COINS或BINSA，对华生物医药投资政策无任何更新。没有任何CDMO相关内容。
+
+这一次NDAA唯一生物医药相关设限条款是合成生物数据&#x27;&#x27;出境&#x27;&#x27;禁令（协调版编号Sec.856），是禁止与国防部存在合同、拨款、合作协议、OTA、CRADA、材料转让协议的&#x27;&#x27;受涵盖实体&#x27;&#x27;，向受关注外国实体（FEOC，援引1260H、BCC等既有清单）提供合成DNA/RNA数字序列或人类/<mark>AI</mark>设计的合成蛋白；适用范围仅限&#x27;&#x27;国防部合同链&#x27;&#x27;，本质是合成生物学序列/设计数据的共享管制，而非BIOSECURE式全面禁令。国内CXO主业（小分子/大分子CDMO、临床CRO）不在范围内；金斯瑞亦不在FEOC清单内。
+
+2.还有小伙伴询问是否COINS法案公众意见12.7截止之后有更新。公众意见征询截止（12月7日）之后，美国财政部尚未发布任何更新版稿件——没有补充拟议规则（SNPRM）、没有最终规则，也没有新的官方公告。
+
+3.另外还有人担心美国行政管理和预算局OMB在今年12.18即将公布的BCC（Biotechnology Company of Concern）名单，OMB认定某公司为BCC须提前书面通知，企业有90天申诉期，康德三季报电话会就提到了，没有接到这个通知，所以我们认为BCC名单中不会出现康德。
+
+当下CXO推荐排序：药明康德、药明合联、药明生物、凯莱英、康龙化成、泰格医药。
+策略会及近期调研我们也更新了一些有变化的公司包括美迪西（增量信息积极，位置低&amp;明年PE可看）、博腾股份（增量信息积极）、阳光诺和（改善预期明确）、九洲药业（位置低，有一定预期差）、普蕊斯（改善预期明确）、普洛药业、和元生物。
+
+可联系笑园/偌碧沟通。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548142852844828" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258154824855851">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:27 · 👁 197</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">[太阳]贝恩中国：2026年中...</div>
+  <div class="topic-content">[太阳]贝恩中国：2026年中国购物者报告（系列二）
+
+1、26年前三季度中国城镇快消品市场销售额同比微增0.1%，较25年全年0.9%的增速有所放缓。其中销量增长1.5%，平均售价下降1.4%，量增价跌趋势延续，企业利润空间持续承压。
+
+2、分季度：Q2开始恢复正增长，消费平替趋势逐步缓和。Q1-3销售额增速分别为-1.1%、+0.6%、+0.9%，平均售价分别下降2.5%、1.1%、0.2%。
+
+3、分品类：包装食品、个人护理分别增长2.1%、0.8%，饮料、家庭护理分别下滑2.2%、0.3%。新鲜、便利、天然、专用成为四大消费趋势，无糖茶、湿厕纸、消毒用品分别增长25%、24%、23%；27个重点品类中仅巧克力和牙膏延续高端化趋势。
+
+4、电商渠道：销售额同比增长8%，市场份额提升至39%。抖音超越淘宝/天猫成为第一大快消品电商平台，份额达30%；抖音、淘宝/天猫、拼多多、京东销售额增速分别为+22%、-3%、+32%、-1%。
+
+5、即时零售：O2O渠道同比增长21%，较去年同期2%的增速显著提升。零售商自营APP增长35%，市场份额达38%，反超综合性平台成为第一大O2O渠道；前置仓增长38%。
+
+6、线下新兴业态：量贩零食店、仓储会员店、折扣店分别增长29%、24%、65%，传统线下渠道普遍承压。零售商自有品牌近两年复合增速达61%，销售额占比提升至3.2%，但仍远低于全球17%及西欧41%的水平。
+
+7、产品创新：过去12个月上市的新品SKU占比达37%，但上市一年后渗透率达到1%及以上的新品仅占3%，新品成功率持续下降。
+
+8、<mark>AI</mark>消费趋势：21%的中国<mark>生成式</mark><mark>AI</mark>用户已使用<mark>AI</mark>辅助购物决策，年轻、高收入及重度线上消费人群使用意愿更强。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">生成式</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258154824855851" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425821541288812">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:26 · 👁 198</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>OpenAI</mark>在中国大陆设立首家...</div>
+  <div class="topic-content"><mark>OpenAI</mark>在中国大陆设立首家子公司</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">OpenAI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425821541288812" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425821541288142">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:26 · 👁 198</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">总部设在新加坡的<mark>云计算</mark>服务公司...</div>
+  <div class="topic-content">总部设在新加坡的<mark>云计算</mark>服务公司超速国际（Megaspeed）否认与美国司法部起诉的中国商人邵树伟存在任何业务联系，但路透社查阅的纪录显示，超速国际与邵树伟控制的中国企业及其子公司曾有业务往来。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">云计算</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425821541288142" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425821541288482">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:26 · 👁 194</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>Anthropic</mark>预测：若不加...</div>
+  <div class="topic-content"><mark>Anthropic</mark>预测：若不加管控 <mark>AI</mark>最快2028年底全面超越顶尖人类</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425821541288482" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521824154215824">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:22 · 👁 207</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">美国国家安全官员和顶尖<mark>人工智能</mark>...</div>
+  <div class="topic-content">美国国家安全官员和顶尖<mark>人工智能</mark>公司正在私下讨论<mark>人工智能</mark>国有化的修改版本——可能会对前沿研究进行分类，或者要求更严格的联邦监管或安全措施。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521824154215824" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548142852444218">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:16 · 👁 213</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【东吴电新曾朵红团队】机器人&amp;...</div>
+  <div class="topic-content">【东吴电新曾朵红团队】机器人&amp;物理<mark>AI</mark>每日新闻速递261211
+
+#宇树开源机器人技能框架UnitreeRobotSkills。 12月11日，宇树科技宣布全面开源机器人技能框架Unitree RobotSkills，支持R1-D、R1-7a、G1-D等机型在开放环境中自主完成绘画、下棋、整理桌面等任务。该技能库不需要采集数据或训练模型，每个技能由SKILL.md与配套代码工具组成，接入<mark>Claude</mark> Code、Codex、<mark>DeepSeek</mark>-Harness等<mark>Agent</mark>框架即可运行，兼容<mark>DeepSeek</mark>、Qwen、<mark>Claude</mark>、<mark>GPT</mark>等模型；目前已发布10个技能、覆盖8类任务，并称将持续更新。
+
+因时科技K1灵巧手发售。 12月10日，北京因时科技在第七届机器人行业年会宣布RH5MK1系列22自由度全直驱灵巧手正式发售。产品兼顾运动灵活与操作力反馈，指尖力分辨率0.005N，自研关节模组并具备主动零位标定功能。
+
+&lt;e type=&quot;hashtag&quot; hid=&quot;28488884221411&quot; title=&quot;%23%E7%A0%B4%E6%99%93%E6%99%BA%E8%83%BDTouchWAM%E5%8F%91%E5%B8%83%E5%BC%80%E6%BA%90%E3%80%82%23&quot; /&gt;   12月10日，破晓智能联合哈工大（深圳）杨朔团队发布并全栈开源触觉灵巧世界动作模型TouchWAM。模型基于8048小时统一数据预训练，在Bench2Dex、HandsOn榜单表现领先，双臂真机十项任务平均成功率60.1%，同步开放权重、数据集、配套工具链。
+
+InstinctRobotics完成融资并推出机器人打磨系统。 12月11日，美国制造业机器人公司Instinct Robotics完成800万美元融资，同步推出机器人打磨系统InstinctGrind，对于从未处理过的工件，可以在10分钟以内完成适配，在实际生产中，可承担铸造厂80%-90%的打磨工作量，并将生产效率提升至原来的约两倍。
+
+BlackForestLabs收购MimicRobotics。 北京时间12月11日凌晨，德国Black Forest Labs宣布收购苏黎世Mimic Robotics，组建BFL Robotics部门，对外售卖整机机器人系统，并以开放权重、API、企业版三种方式授权FLUX世界动作模型。
+
+LogicOrigin完成天使轮融资。 12月10日，具身智能公司LogicOrigin完成超亿元天使轮融资，覆盖空间感知、端侧芯片、能源与工程作业场景需求。公司专攻软硬解耦的端侧具身系统与后训练引擎，并与<mark>AI</mark>机器人公司Sharpa签署战略合作协议，以灵巧操作为起点，探索机器人跨环境、跨任务的泛化路径。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">DeepSeek</span><span class="kw-tag">Claude</span><span class="kw-tag">Agent</span><span class="kw-tag">GPT</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548142852444218" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425821541222412">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:16 · 👁 212</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">优利德 20261211
+
+1...</div>
+  <div class="topic-content">优利德 20261211
+
+1️⃣67GHz矢量网络分析仪： 客户验证进度达90%-95%，下游连接器、<mark>PCB</mark>厂商需求迫切，海外产品交货期过长为国产替代提供机遇。单台售价至少180万元。
+
+2️⃣1.6T采样示波器：产品已研发完成，预计2027年一季度正式发布。单台定价160-180万元，（是德同类产品300多万）。
+2027年800G采样示波器仍为出货主力，预计占比约2/3，具体出货量取决于下游<mark>光模块</mark>厂商的资本开支情绪。
+
+3️⃣误码仪、时钟恢复单元已列入研发计划，公司当前研发重心为采样示波器和矢量网络分析仪。
+
+4️⃣信测通信第二期股权交割预计2027年一季度完成，最迟二季度并表。2026年信测营收预计1.6亿上下，2027年信测营收预计至3.2-3.5亿，该预测未包含2026年发布的新产品订单贡献。
+
+5️⃣公司与迅芯合作已研发出多款芯片，芯片供应不再是发展障碍；核心芯片外采渠道稳定。
+
+‼️26年营收预计16e左右；27年剔除新产品订单贡献后，叠加信测并表，公司整体营收21e，对应3.8e利润，明年15倍左右PE，重点推荐</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">光模块</span><span class="kw-tag">PCB</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425821541222412" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521824155844884">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:09 · 👁 208</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【东北计算机】20261211...</div>
+  <div class="topic-content">【东北计算机】20261211【亚马逊计划2027年起陆续推出多款移动<mark>AI</mark>设备，加速布局端侧<mark>AI</mark>硬件及个人<mark>智能体</mark>赛道】
+——————————————
+1、全国金融系统工作会议在京召开，何立峰强调健全用好资本市场稳市机制，促进资本市场平稳运行，落实适度宽松的货币政策，强化重点领域金融支持，持续防范化解金融风险（来源：新华社）
+2、<mark>英伟达</mark>支持的<mark>AI</mark>云服务商Nscale因融资尚未落实，暂缓美国Monarch<mark>数据中心</mark>建设，预计2027年一季度恢复施工，其与<mark>Anthropic</mark>最高450亿美元的<mark>算力</mark>合作面临不确定性（来源：财联社）
+3、亚马逊计划自2027年起陆续推出多款搭载Alexa的移动<mark>AI</mark>设备，推动<mark>AI</mark>助手向主动式个人<mark>智能体</mark>演进，并探索卫星互联网及家用机器人应用；受存储芯片短缺影响，公司已重新设计部分硬件产品以降低内存用量（来源：财联社）
+4、IBM预计到2030年量子业务年度签约规模将接近50亿美元，未来十年内潜在年收入有望达到300亿美元，并计划未来五年投入超100亿美元发展量子计算；随着后量子密码迁移加速，相关网络安全咨询及软硬件业务有望率先受益（来源：财联社）
+5、<mark>Anthropic</mark>宣布<mark>AI</mark>工作助手<mark>Claude</mark> Duet正式结束研究预览，面向全球150多个国家和地区开放，默认搭载<mark>Claude</mark> Opus 5.5模型，配备独立云端<mark>服务器</mark>及浏览器，支持全天候自主执行任务（来源：财联社）
+6、<mark>Anthropic</mark>更新两项核心<mark>AI</mark>风险评估，内部最强模型Model 7能力大幅提升，<mark>AI</mark>自动化研发风险评级由“低”上调至“不确定”，<mark>AI</mark>未对齐风险有所上升，公司将下一代前沿模型预训练推迟至2027年1月，以强化模型安全防护（来源：财联社）
+7、<mark>谷歌</mark>披露安卓系统后量子密码迁移进展，Pixel 11搭载的Tensor G6处理器及Titan M3安全芯片已支持抗量子安全启动，并计划将抗量子签名技术推广至更多安卓机型，目标于2029年完成后量子密码技术迁移（来源：财联社）
+8、<mark>OpenAI</mark>在上海成立首家中国全资子公司奥链，注册资本50万元，业务涵盖供应链管理、工业设计、软硬件开发及电子设备销售。目前<mark>OpenAI</mark>正与立讯精密、歌尔股份等中国硬件厂商推进合作，首款便携式无屏幕<mark>AI</mark>智能音箱预计于2027年发布（来源：《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E8%B4%A2%E7%BB%8F&quot; title=&quot;%E8%B4%A2%E7%BB%8F&quot; style=&quot;book&quot; /&gt;》）
+
+☎️欢迎联系东北计算机团队</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">Claude</span><span class="kw-tag">数据中心</span><span class="kw-tag">智能体</span><span class="kw-tag">英伟达</span><span class="kw-tag">服务器</span><span class="kw-tag">算力</span><span class="kw-tag">谷歌</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521824155844884" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425821544811112">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:09 · 👁 210</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华安机械】华翔股份更新：<mark>液冷</mark>...</div>
+  <div class="topic-content">【华安机械】华翔股份更新：<mark>液冷</mark>增量为核心看点，机器人及物理<mark>AI</mark>为第三增长曲线，低估+高增长
+
+1、主业（基本盘）
+公司主业为金属材料精密加工，下游为智能家电、新能源汽车、工程机械，公司主业业绩与下游行业周期相关。预计公司2026年主业收入小幅增长，但受竞争降价等影响，利润小幅下滑。预计2027年行业竞争收敛，叠加公司主动降本，主业利润有望回升至6亿元。
+
+2、<mark>液冷</mark>（核心增量）
+收购浩洋汇丰55%股权，于2026.11.24开始并表，浩洋汇丰具有NV、H的供应商资格，公司积极扩产迎接明年订单爆发。
+1）产品：微通道冷板、分水器、快接头。
+2）客户：AVC（约占浩洋汇丰收入55%）、英维克（约占20%），合计75%。经AVC进NV、经英维克进<mark>昇腾</mark>体系。
+3）盈利预测：2026年浩洋收入1.2-1.5亿，利润1800-2000万元，上市公司层面并表浩洋汇丰利润的55%，但后续扩产产能或直接放到上市公司本体。预计27-29年公司<mark>液冷</mark>收入16/22/24亿元，假设净利率约20%，对应利润3.2/4.4/4.8亿元。
+
+3、机器人
+1）产品：谐波减速器中的柔轮、波发生器、钢轮，后续有望拓展至行星减速器零部件和本体结构件。
+2）客户：覆盖核心减速器客户，其中，美的极亚（华翔占其份额30%）、深圳杉川已批量出货，环动、绿的谐波处于打样阶段。
+3）盈利：预计26/27年收入4000万元/1-1.2亿元，毛利率20%+。
+
+4、物理<mark>AI</mark>
+预计26年收入0.87亿元，净利0.25亿元，27年在手订单1.2亿元，客户逐步拓展。
+
+结论：27年主业6亿元+<mark>液冷</mark>3亿元+机器人及物理AI0.5-1亿元，乐观预期可达8-9亿元。当下市值118亿，对应PE估值13-15x。
+
+☎联系人：王璐/邓天舒</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">昇腾</span><span class="kw-tag">液冷</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425821544811112" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548142855142848">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:07 · 👁 215</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">中国<mark>人工智能</mark>行业的领军人物公开...</div>
+  <div class="topic-content">中国<mark>人工智能</mark>行业的领军人物公开反对美国提出的限制措施，这些措施要求在美国下载和访问中国开源<mark>人工智能</mark>模型的用户必须进行实名“了解你的客户”（KYC）验证。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548142855142848" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258154822152111">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:07 · 👁 209</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">由<mark>人工智能</mark>安全、儿童保护、消费...</div>
+  <div class="topic-content">由<mark>人工智能</mark>安全、儿童保护、消费者权益倡导和科技问责组织组成的广泛联盟正在全力支持一项两党立法，以限制<mark>人工智能</mark>自我改进的能力。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258154822152111" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258154822152142">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:07 · 👁 207</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">开源<mark>人工智能</mark>正在迅速发展，但安...</div>
+  <div class="topic-content">开源<mark>人工智能</mark>正在迅速发展，但安全措施却远远落后。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258154822152142" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258154822152441">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 23:06 · 👁 210</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>三星电子</mark>云端工作系统遭遇网络攻...</div>
+  <div class="topic-content"><mark>三星电子</mark>云端工作系统遭遇网络攻击，数千份内部文件泄露。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">三星电子</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258154822152441" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425821558515422">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-11 20:39 · 👁 483</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">$PANW CEO warne...</div>
+  <div class="topic-content">$PANW CEO warned customers are &quot;bordering on the edge of panic&quot; between <mark>AI</mark> attacks and post-quantum deadlines at Barclays today 
+
+- &quot;We have never seen a threat environment like this before.&quot; Incident response teams of 300 to 400 people are working 80-hour weeks and still calling around for help. The attacks aren&#x27;t new. Average hackers are using open-source models from the dark web to run old attacks persistently, buying $25 of tokens when they run out, and &quot;that persistent brute force is eventually starting to break things&quot;
+
+- He thinks post-quantum encryption will force a hardware upgrade cycle across the whole industry, not just in security. The NSA has told everyone to &quot;move as quickly as you can,&quot; and a recent paper raised the fear that <mark>AI</mark> could break today&#x27;s encryption with regular compute &quot;in the next six to nine months,&quot; before quantum computers arrive. Arora says the new protocols need more memory and processing, so it&#x27;s not just a software patch. Firewalls have to decrypt and re-encrypt traffic, and older boxes can&#x27;t keep up. &quot;There&#x27;s going to be an entire refresh cycle in the hardware industry&quot;: servers, firewalls, routers, switches and security modules. He compared it to Y2K and expects it to take two to three years
+
+- He expects the new NSA guidance to make certificate management unmanageable without automation. The NSA guidance cuts certificate lifetimes from 400 days to 60, and eventually 40. Large enterprises manage 3 to 10 million certificates, some as many as 60 million, and if one expires, the website goes down. Palo Alto&#x27;s Venafi business, which came with CyberArk, automates that renewal. His line: &quot;Hopefully that&#x27;ll do well, thanks to the NSA&quot;
+
+- On whether <mark>AI</mark> labs could disrupt security, he said frontier models are great at &quot;the sniper use case,&quot; brute-forcing a vulnerability or solving a hard problem, but defense also needs cyber-specific data and each customer&#x27;s context. He compared it to Waymo, which took 13 years to handle every edge case. Could a lab disrupt the core business? &quot;Unlikely. I am expected to say that, so I will&quot;
+
+- On 2027 budgets: &quot;we&#x27;re bordering on the edge of panic.&quot; Customers first had to deal with the &quot;Mythos moment&quot; of finding and patching vulnerabilities, and now face post-quantum compliance. Security budgets usually grow 5% to 8%, but this year&#x27;s vulnerability spending was incremental money found elsewhere. He sees about $1 trillion of tech debt that has to be paid down over the next few years, across IT, not just cyber</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425821558515422" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div>
+</div>
+
+</body>
+</html>
