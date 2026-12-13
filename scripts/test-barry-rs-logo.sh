@@ -5,7 +5,9 @@
 #   · 恰好一个（机械迁移最容易犯的错是重复插入）；
 #   · 链接是绝对地址 https://barryai.cn/，这样从 /openrouter/reports/
 #     或 /briefs/briefs/ 这种嵌套路径点进去也能回到主站首页；
+#     research/ 是加密外壳，用站内根地址 `/`，效果一样；
 #   · 有可读的无障碍名称（aria-label 说明「返回 Barry RS 首页」）。
+# 德州牌桌（texas/）本来就是整屏牌桌，没有标识，不查。
 # 顺带校验 OpenRouter 产品页和门户卡片各自使用约定名称。
 #
 # 用法：bash scripts/test-barry-rs-logo.sh [repo-root]
@@ -28,7 +30,7 @@ check(){ if [ "$1" = "0" ]; then ok "$2"; else bad "$2"; fi; }
 echo "Barry RS 首页标识检查：$ROOT"
 echo ""
 
-pages="$(find "$ROOT" -name '*.html' -not -path '*/.git/*' | sort)"
+pages="$(find "$ROOT" -name '*.html' -not -path '*/.git/*' -not -path '*/texas/*' | sort)"
 [ -n "$pages" ]; check $? "找到用户可见页面"
 
 n_pages=0
@@ -49,7 +51,8 @@ while IFS= read -r page; do
   fi
 
   tag="$(grep -o '<a class="barry-rs-home"[^>]*>' "$page" | head -1)"
-  printf '%s' "$tag" | grep -q "href=\"$HOME_URL\"" || rel_href="$rel_href $rel"
+  home="$HOME_URL"; case "$rel" in research/*) home="/" ;; esac
+  printf '%s' "$tag" | grep -q "href=\"$home\"" || rel_href="$rel_href $rel"
   printf '%s' "$tag" | grep -q 'aria-label="[^"]*Barry RS[^"]*首页' || no_label="$no_label $rel"
 done <<< "$pages"
 
@@ -58,7 +61,7 @@ brief() { set -- ${1:-}; [ "$#" -eq 0 ] && { printf ' 无'; return; }; printf ' 
 
 [ -z "$missing" ]; check $? "所有页面都有 Barry RS 首页标识（缺失:$(brief "$missing")）"
 [ -z "$dupes" ];   check $? "没有页面重复插入标识（重复:$(brief "$dupes")）"
-[ -z "$rel_href" ]; check $? "标识一律指向绝对地址 ${HOME_URL}（不合格:$(brief "$rel_href")）"
+[ -z "$rel_href" ]; check $? "标识一律指向主站首页 ${HOME_URL}（不合格:$(brief "$rel_href")）"
 [ -z "$no_label" ]; check $? "标识都有「返回 Barry RS 首页」无障碍名称（不合格:$(brief "$no_label")）"
 
 printf '  · 共检查 %d 个页面\n' "$n_pages"

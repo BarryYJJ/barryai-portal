@@ -13,7 +13,7 @@
 |---|---|---|---|
 | `index.html` | <https://barryai.cn/> | `BarryYJJ/sellside_notes_brief`（私有） | `website/public/portal/index.html` |
 | `briefs/` | <https://barryai.cn/briefs/> | `BarryYJJ/sellside_notes_brief`（私有） | `website/public/` |
-| `openrouter/` | <https://barryai.cn/openrouter/> | `BarryYJJ/openrouter-data`（私有） | `dashboard/public/` |
+| `openrouter/` | <https://barryai.cn/token-volume/>（12-02 由 /openrouter/ 改名，旧地址跳转） | `BarryYJJ/openrouter-data`（私有） | `dashboard/public/` |
 | `ai-news/` | <https://barryai.cn/ai-news/> | AI 新闻网站（私有，本地源仓库） | `public/` |
 | `research/` | <https://barryai.cn/research/> | AI投研 Research OS 网站（私有，本地源仓库） | `dist/research/` |
 
@@ -22,8 +22,7 @@
 本仓库里只会出现构建好的静态产物（`index.html` / `assets/` / `data/news.json`），
 不会出现定时任务的信封、日志、本机路径或任何私有数据。
 
-旧入口 <https://briefs.barryai.cn>（CloudBase 静态托管）保持可用，与 `/briefs/` 内容一致。
-两个站点的表单提交、token 校验、后台列表仍然调用同一套 CloudBase 云函数。
+旧入口 briefs.barryai.cn 已废弃，统一用 `/briefs/`。
 
 本仓库不包含任何私有项目的代码、原始数据、云函数或运维配置。
 
@@ -60,4 +59,6 @@ bash scripts/run-tests.sh
   正常发布、幂等、只提交自身子目录、工作树清洁度、dry-run、额外排除项、`rsync --delete`、
   跨进程锁、无 remote 兜底，以及 `ai-news` 子站的发布 / 隔离 / 幂等 / 内容更新。
   不会碰真实仓库，也不会推送到 GitHub。
-- `scripts/test-portal-links.sh` —— 校验 `index.html` 的入口链接指向 `/briefs/`、`/openrouter/`、`/ai-news/` 与 `/research/`。
+- `scripts/test-portal-links.sh` —— 校验首页的卡片清单和顺序、编号、站内锚点，以及没有旧地址、本机路径和带钥匙的链接。
+  发布首页的脚本上传前先跑它；首页加减卡片时，同一次改脚本开头的 `EXPECTED`。
+- `scripts/test-barry-rs-logo.sh` —— 校验各页面左上角的 Barry RS 标识。
