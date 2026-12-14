@@ -76,19 +76,53 @@
 
   // ── tooltip ────────────────────────────────────────────────────────────
   var tooltipEl = document.getElementById('tooltip');
+  // Placed above the point and clamped to the viewport after measuring, so it
+  // never covers the point it describes and is never cut off at 360px.
   function showTooltip(x, y, text) {
     if (!tooltipEl) return;
     tooltipEl.textContent = text;
-    var left = Math.min(x + 14, window.innerWidth - 220);
-    tooltipEl.style.left = Math.max(left, 4) + 'px';
-    tooltipEl.style.top = Math.max(y - 16, 4) + 'px';
+    tooltipEl.style.left = '0px';
+    tooltipEl.style.top = '0px';
     tooltipEl.hidden = false;
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var vh = document.documentElement.clientHeight || window.innerHeight;
+    var w = tooltipEl.offsetWidth, h = tooltipEl.offsetHeight;
+    var top = y - h - 12 >= 4 ? y - h - 12 : y + 12;
+    tooltipEl.style.left = Math.round(Math.max(4, Math.min(x - w / 2, vw - w - 4))) + 'px';
+    tooltipEl.style.top = Math.round(Math.max(4, Math.min(top, vh - h - 4))) + 'px';
   }
   function hideTooltip() { if (tooltipEl) tooltipEl.hidden = true; }
+
+  // One highlighted point at a time across the line charts below. Points are
+  // tiny or invisible until hovered, tapped or focused.
+  var activePoint = null;
+  function clearPoint() {
+    if (!activePoint) return;
+    activePoint.classList.remove('is-active');
+    activePoint = null;
+    hideTooltip();
+  }
+  function showPoint(circle) {
+    if (circle !== activePoint) clearPoint();
+    activePoint = circle;
+    circle.classList.add('is-active');
+    var rect = circle.getBoundingClientRect();
+    showTooltip(rect.left + rect.width / 2, rect.top + rect.height / 2, circle.getAttribute('aria-label'));
+  }
+  // A tap leaves no pointer to move away, so scrolling (the page or a card
+  // strip) or tapping elsewhere closes the reading; a focused point keeps it.
+  window.addEventListener('scroll', function () {
+    if (!activePoint) return;
+    if (document.activeElement === activePoint) showPoint(activePoint); else clearPoint();
+  }, { passive: true, capture: true });
+  document.addEventListener('pointerdown', function (event) {
+    if (activePoint && !activePoint.ownerSVGElement.contains(event.target)) clearPoint();
+  });
 
   // ── SVG line chart (dependency-free, no chart library) ──────────────────
   function renderLineChart(container, seriesList, options) {
     options = options || {};
+    clearPoint();
     var decimals = options.decimals === undefined ? 2 : options.decimals;
     // Small multiples over a tight y-domain need an extra digit on the axis or
     // consecutive ticks collapse to the same label; tooltips keep `decimals`.
@@ -150,6 +184,7 @@
       svg.appendChild(label);
     });
 
+    var drawn = [];
     seriesList.forEach(function (series) {
       var points = [];
       dates.forEach(function (d, i) {
@@ -159,32 +194,48 @@
       if (!points.length) return;
       // Daily OTPI gaps are separate segments, including days absent from
       // every lab. A visual line must not invent unobserved daily prices.
+      function startsSegment(i) {
+        return i === 0 || (options.breakDailyGaps && addDaysISO(points[i - 1].date, 1) !== points[i].date);
+      }
       var pathData = points.map(function (p, i) {
-        var gap = options.breakDailyGaps && i > 0 && addDaysISO(points[i - 1].date, 1) !== p.date;
-        return (i === 0 || gap ? 'M' : 'L') + p.x.toFixed(2) + ',' + p.y.toFixed(2);
+        return (startsSegment(i) ? 'M' : 'L') + p.x.toFixed(2) + ',' + p.y.toFixed(2);
       }).join(' ');
       svg.appendChild(svgEl('path', { d: pathData, class: 'chart-series-path', style: 'stroke:' + series.color }));
-      points.forEach(function (p) {
-        var text = series.label + '：' + p.date + ' = ' + fmt(p.value, decimals);
+      // 2026-12-14 用户要求点再小一点：两周以内（如 7D）才逐日画小点，更长的只画线。
+      // 最新一点始终留着；前后都断开的单日没有线可看，也必须留点。
+      var last = points.length - 1;
+      var sparse = points.length <= 14;
+      points.forEach(function (p, i) {
+        var alone = startsSegment(i) && (i === last || startsSegment(i + 1));
         var circle = svgEl('circle', {
-          cx: p.x, cy: p.y, r: options.pointRadius || 3.4, class: 'chart-point' + (options.pointClass ? ' ' + options.pointClass : ''), style: 'fill:' + series.color,
-          tabindex: '0', role: 'img', 'aria-label': text,
+          cx: p.x, cy: p.y, r: i === last ? 2.4 : 1.8, style: 'fill:' + series.color,
+          class: 'chart-point' + (sparse || alone || i === last ? ' is-marked' : ''),
+          tabindex: '0', role: 'img', 'aria-label': series.label + '：' + p.date + ' = ' + fmt(p.value, decimals),
         });
-        var title = svgEl('title', {});
-        title.textContent = text;
-        circle.appendChild(title);
-        function reveal() {
-          var rect = svg.getBoundingClientRect();
-          var scaleX = rect.width / width, scaleY = rect.height / height;
-          showTooltip(rect.left + p.x * scaleX, rect.top + p.y * scaleY, text);
-        }
-        circle.addEventListener('mouseenter', reveal);
-        circle.addEventListener('mouseleave', hideTooltip);
-        circle.addEventListener('focus', reveal);
-        circle.addEventListener('blur', hideTooltip);
+        circle.addEventListener('focus', function () { showPoint(circle); });
+        circle.addEventListener('blur', clearPoint);
         svg.appendChild(circle);
+        drawn.push({ x: p.x, y: p.y, circle: circle });
       });
     });
+    // The whole plot is the target, since most points are not drawn: nearest
+    // date first, then the nearest series on that date.
+    function reveal(event) {
+      var rect = svg.getBoundingClientRect();
+      var x = (event.clientX - rect.left) * width / rect.width, y = (event.clientY - rect.top) * height / rect.height;
+      showPoint(drawn.reduce(function (a, b) {
+        return (Math.abs(b.x - x) - Math.abs(a.x - x) || Math.abs(b.y - y) - Math.abs(a.y - y)) < 0 ? b : a;
+      }).circle);
+    }
+    if (drawn.length) {
+      // Only devices that really hover: after a tap, Safari replays a mouse move
+      // at the old spot when the page scrolls, which would reopen the reading.
+      svg.addEventListener('pointermove', function (event) {
+        if (event.pointerType !== 'touch' && window.matchMedia('(hover: hover)').matches) reveal(event);
+      });
+      svg.addEventListener('click', reveal);  // taps; a finger swipe still scrolls the strip
+      svg.addEventListener('pointerleave', clearPoint);
+    }
 
     container.appendChild(svg);
   }
@@ -453,24 +504,12 @@
       button.setAttribute('aria-pressed', String(visible[button.getAttribute('data-comparison-key')]));
       render();
     });
-    // The shared #tooltip is placed above the point and clamped to the
-    // viewport after measuring, so long readings are never cut off at 360px.
     function showTip(point) {
       var text = point.getAttribute('data-comparison-tip');
       if (!tooltipEl || !text) return;
       var rect = point.getBoundingClientRect();
-      tooltipEl.textContent = text;
-      tooltipEl.style.left = '0px';
-      tooltipEl.style.top = '0px';
-      tooltipEl.hidden = false;
       tipText = text;
-      var vw = document.documentElement.clientWidth || window.innerWidth;
-      var vh = document.documentElement.clientHeight || window.innerHeight;
-      var w = tooltipEl.offsetWidth, h = tooltipEl.offsetHeight;
-      var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      var top = cy - h - 12 >= 4 ? cy - h - 12 : cy + 12;
-      tooltipEl.style.left = Math.round(Math.max(4, Math.min(cx - w / 2, vw - w - 4))) + 'px';
-      tooltipEl.style.top = Math.round(Math.max(4, Math.min(top, vh - h - 4))) + 'px';
+      showTooltip(rect.left + rect.width / 2, rect.top + rect.height / 2, text);
     }
     function ownsTip() { return !!tipText && !!tooltipEl && !tooltipEl.hidden && tooltipEl.textContent === tipText; }
     function reveal(event) {
@@ -1093,7 +1132,6 @@
         decimals: 4, axisDecimals: 4, width: width, height: width < 600 ? 300 : 360,
         pad: { top: 16, right: 12, bottom: 34, left: 66 }, yTicks: 4,
         xTickCount: width < 600 ? 2 : 3, breakDailyGaps: true,
-        pointRadius: 1.8, pointClass: 'chart-point--quiet',  // 2026-12-11 用户要求 OTPI 圆点淡一点，悬停时再放大
         domainDates: allDates.filter(function (d) { return !cutoff || d >= cutoff; }),
         ariaLabel: 'Anthropic、OpenAI、Google、DeepSeek Token 价格指数；共享日期轴与 USD / 1M tokens 价格轴，未归一化',
       });

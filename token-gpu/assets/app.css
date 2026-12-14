@@ -301,7 +301,7 @@ main {
   margin: 0 0 0.4rem;
 }
 @media (min-width: 640px) { .swipe-hint { display: none; } }
-.chart-scroll { overflow-x: auto; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--cold-50); }
+.chart-scroll { overflow-x: auto; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--cold-50); -webkit-tap-highlight-color: transparent; }
 
 /* Token panel: one portrait card per series, three across on desktop. The
    2:3 plot plus a per-card y-domain makes each series' own movement legible, which
@@ -386,14 +386,13 @@ main {
 .chart-grid-line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 3; }
 .chart-axis-label { fill: #43506e; font-family: var(--font-mono); font-size: 11px; }
 .chart-series-path { fill: none; stroke-width: 2; }
-.chart-point {
-  stroke: var(--paper);
-  stroke-width: 1;
-  cursor: pointer;
-}
+/* Points stay invisible unless marked (sparse view, latest or lone day) or
+   active (hover, tap, focus). The chart itself handles the pointer.
+   Safari drops a CSS `r` without a unit, so keep the px here and below. */
+.chart-point { fill-opacity: 0; pointer-events: none; }
+.chart-point.is-marked { fill-opacity: 1; }
+.chart-point.is-active { fill-opacity: 1; r: 3.6px; stroke: var(--paper); stroke-width: 1; }
 .chart-point:focus-visible { outline: 2px solid var(--cobalt-500); outline-offset: 1px; }
-.chart-point--quiet { fill-opacity: 0.45; stroke-width: 0; }
-.chart-point--quiet:hover, .chart-point--quiet:focus-visible { fill-opacity: 1; r: 4; }
 figcaption { color: #6c7794; font-size: 0.78rem; margin-top: 0.35rem; }
 
 /* ── tables ─────────────────────────────────────────────────────────── */
@@ -765,8 +764,9 @@ figcaption { color: #6c7794; font-size: 0.78rem; margin-top: 0.35rem; }
 .comparison-base-date, .comparison-base-index { stroke: #68728a; stroke-width: 1.2; stroke-dasharray: 6 5; }
 .comparison-path { stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .comparison-point { cursor: crosshair; fill-opacity: 0; pointer-events: all; }
-.comparison-isolated { fill-opacity: 1; r: 2.6; }
-.comparison-point:hover, .comparison-point:focus { fill-opacity: 1; r: 3; stroke: var(--paper); stroke-width: 1; outline: none; }
+.comparison-isolated { fill-opacity: 1; r: 2.6px; }
+/* r 3 + half the unseen stroke keeps the 5px hover target, or the dot flickers at its rim. */
+.comparison-point:hover, .comparison-point:focus { fill-opacity: 1; r: 3px; stroke: transparent; stroke-width: 4; outline: none; }
 .comparison-help { font-size: 0.85rem; overflow-wrap: anywhere; }
 .comparison-source { margin: 0.6rem 0 0; color: #6c7794; font-size: 0.72rem; line-height: 1.5; overflow-wrap: anywhere; }
 html[data-theme="dark"] .comparison-source { color: #9aa3bd; }
