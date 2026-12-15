@@ -7,6 +7,7 @@
  *      POST 给 /v1/console/auth/login 换成设备令牌，响应一到立刻丢弃，不进任何存储；
  *   2. 设备令牌仅在内存；刷新重新解锁，旧版浏览器凭据会清理。
  *   3. 一切模型输出、工具预览、历史会话预览都用 textContent 渲染，绝不 innerHTML；
+ *      回复结束后按 Markdown 排版（2026-12-15），也只是 createElement + textContent，模型写的标签照样只是文字；
  *   4. 401 一律视为设备令牌失效：清令牌 → 回到闸门。**绝不删服务端历史**；
  *   5. 会话历史的真相是 Hermes 的 SessionDB；本地那份只是运行时视图，
  *      有条数与字符双重上限，且不含工具输出。
@@ -446,7 +447,151 @@
       + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
+  /* ── 回复排版（2026-12-15，Barry 要和研究站 Wiki、原文页同一套 Clay 阅读版式）────────
+     只认常见写法：标题、段落、列表、引用、表格、代码块、分隔线；行内是粗体、斜体、删除线、代码、链接。
+     这里只把文字解析成纯数据，不碰 DOM；渲染时全程 createElement + textContent，
+     模型写的 <img>、<script> 之类只会原样显示成文字。链接只放行 http(s)。 */
+  var MD_MAX_DEPTH = 4;
+  var MD_LIST = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+  var MD_TABLE_RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+  function safeHref(href) {
+    var s = String(href == null ? '' : href).trim();
+    return /^https?:\/\/[^\s<>"']+$/i.test(s) ? s : null;
+  }
+
+  var MD_INLINE = [
+    ['code', /`([^`\n]+)`/y],
+    ['strong', /\*\*(\S(?:[^\n]*?\S)?)\*\*/y],
+    ['em', /\*(\S(?:[^*\n]*?\S)?)\*/y],
+    ['del', /~~(\S(?:[^~\n]*?\S)?)~~/y],
+    ['link', /\[([^\]\n]+)\]\(([^)\s]+)\)/y],
+    ['url', /https?:\/\/[^\s<>"'）】」，。；！？、]+/y]
+  ];
+
+  /** 一行字 → 行内节点：{t:'text'|'code', v} / {t:'strong'|'em'|'del', c:[…]} / {t:'link', href, c:[…]}。 */
+  function parseInline(text, depth) {
+    var s = String(text == null ? '' : text), out = [], buf = '', i = 0;
+    var deep = (depth || 0) >= MD_MAX_DEPTH;
+    function flush() { if (buf) { out.push({ t: 'text', v: buf }); buf = ''; } }
+    while (i < s.length) {
+      var hit = null;
+      if (!deep && '`*~[h'.indexOf(s.charAt(i)) >= 0) {
+        for (var k = 0; k < MD_INLINE.length && !hit; k++) {
+          var kind = MD_INLINE[k][0], re = MD_INLINE[k][1];
+          if (kind === 'url' && i > 0 && /[\w\/]/.test(s.charAt(i - 1))) continue;  // 只认词首的网址
+          re.lastIndex = i;
+          var m = re.exec(s);
+          if (m) hit = { kind: kind, m: m };
+        }
+      }
+      if (!hit) { buf += s.charAt(i); i += 1; continue; }
+      var mm = hit.m;
+      if (hit.kind === 'url') {
+        var url = mm[0].replace(/[.,;:!?)\]]+$/, '');   // 句末标点不算网址
+        flush();
+        out.push({ t: 'link', href: url, c: [{ t: 'text', v: url }] });
+        i += url.length;
+        continue;
+      }
+      flush();
+      if (hit.kind === 'code') out.push({ t: 'code', v: mm[1] });
+      else if (hit.kind === 'link') {
+        var href = safeHref(mm[2]);
+        if (href) out.push({ t: 'link', href: href, c: parseInline(mm[1], (depth || 0) + 1) });
+        else out.push({ t: 'text', v: mm[1] });
+      } else out.push({ t: hit.kind, c: parseInline(mm[1], (depth || 0) + 1) });
+      i += mm[0].length;
+    }
+    flush();
+    return out;
+  }
+
+  function tableCells(line) {
+    var s = String(line).trim().replace(/^\|/, '').replace(/\|$/, ''), cells = [], cur = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === '\\' && s.charAt(i + 1) === '|') { cur += '|'; i += 1; }
+      else if (ch === '|') { cells.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+
+  /** 整段回复 → 块：{t:'h', level, text} / {t:'p', lines} / {t:'ul'|'ol', start, items:[{text, blocks}]} /
+   *  {t:'quote', blocks} / {t:'code', lang, text} / {t:'table', head, rows} / {t:'hr'}。 */
+  function parseMarkdown(text, depth) {
+    depth = depth || 0;
+    var lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+    var blocks = [], para = [], i = 0, m;
+    function endPara() { if (para.length) { blocks.push({ t: 'p', lines: para }); para = []; } }
+    while (i < lines.length) {
+      var line = lines[i];
+      if (/^\s*$/.test(line)) { endPara(); i += 1; continue; }
+      if ((m = /^\s{0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/.exec(line))) {
+        endPara();
+        var fence = m[1], code = [];
+        i += 1;
+        while (i < lines.length && lines[i].trim().indexOf(fence) !== 0) code.push(lines[i++]);
+        i += 1;
+        blocks.push({ t: 'code', lang: m[2], text: code.join('\n') });
+        continue;
+      }
+      if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) {
+        endPara();
+        blocks.push({ t: 'h', level: m[1].length, text: m[2] });
+        i += 1;
+        continue;
+      }
+      if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { endPara(); blocks.push({ t: 'hr' }); i += 1; continue; }
+      if (/^\s*\|/.test(line) && i + 1 < lines.length && MD_TABLE_RULE.test(lines[i + 1])) {
+        endPara();
+        var head = tableCells(line), rows = [];
+        i += 2;
+        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(tableCells(lines[i++]));
+        blocks.push({ t: 'table', head: head, rows: rows });
+        continue;
+      }
+      if (/^\s{0,3}>/.test(line)) {
+        endPara();
+        var inner = [];
+        while (i < lines.length && /^\s{0,3}>/.test(lines[i])) inner.push(lines[i++].replace(/^\s{0,3}>\s?/, ''));
+        blocks.push(depth < MD_MAX_DEPTH ? { t: 'quote', blocks: parseMarkdown(inner.join('\n'), depth + 1) } : { t: 'p', lines: inner });
+        continue;
+      }
+      if ((m = MD_LIST.exec(line))) {
+        endPara();
+        var ordered = /\d/.test(m[2]), base = m[1].length, items = [];
+        while (i < lines.length) {
+          var it = MD_LIST.exec(lines[i]);
+          if (it && it[1].length <= base + 1 && /\d/.test(it[2]) === ordered) { items.push({ text: [it[3]], sub: [] }); i += 1; continue; }
+          if (/^\s*$/.test(lines[i])) {  // 空行之后还是本列表的项或缩进内容，就接着收
+            var next = lines[i + 1], nx = next == null ? null : MD_LIST.exec(next);
+            if (next != null && ((nx && nx[1].length <= base + 1 && /\d/.test(nx[2]) === ordered) || /^\s{2,}\S/.test(next))) { i += 1; continue; }
+            break;
+          }
+          if (/^\s{2,}\S/.test(lines[i]) && items.length) { items[items.length - 1].sub.push(lines[i].replace(/^\s{2,4}/, '')); i += 1; continue; }
+          break;
+        }
+        blocks.push({ t: ordered ? 'ol' : 'ul', start: ordered ? parseInt(m[2], 10) : 1, items: items.map(function (x) {
+          var lead = x.sub.length && !MD_LIST.test(x.sub[0]) ? [] : x.sub;  // 续行算这一项的正文，缩进的列表才是子列表
+          var tail = lead === x.sub ? [] : x.sub;
+          return { text: x.text.concat(tail).join(' '), blocks: lead.length && depth < MD_MAX_DEPTH ? parseMarkdown(lead.join('\n'), depth + 1) : [] };
+        }) });
+        continue;
+      }
+      para.push(line.replace(/^(\d+)\\\s+/, '$1. '));  // 「1\ xxx；」这种编号写法显示成「1. xxx；」
+      i += 1;
+    }
+    endPara();
+    return blocks;
+  }
+
   var internals = {
+    parseMarkdown: parseMarkdown,
+    parseInline: parseInline,
+    safeHref: safeHref,
     parseSseFrame: parseSseFrame,
     createSseParser: createSseParser,
     capHistory: capHistory,
@@ -958,11 +1103,13 @@
     dom.outBody.hidden = false;
     dom.outBody.setAttribute('aria-busy', turn.live ? 'true' : 'false');
     clear(dom.outBody);
+    dom.outBody.classList.remove('is-md');
     state.outText = null;
     state.caret = null;
     var outputText = turnOutputText(turn);
     // 运行中且无输出时保持真空，让 CSS 的「等待模型输出…」露出来。
-    if (outputText != null) {
+    if (!turn.live && turn.text) showFinished(turn.text);
+    else if (outputText != null) {
       // 关键：历史输出同样只走文本节点，不存在把模型输出当 HTML 的路径。
       state.outText = document.createTextNode(outputText);
       dom.outBody.appendChild(state.outText);
@@ -998,6 +1145,95 @@
     renderTurn(turn);
   }
 
+  /* ── 回复排版：把 parseMarkdown 的纯数据搭成节点。只有 createElement 和 textContent。 ── */
+  function renderInline(parent, nodes) {
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.t === 'text') { parent.appendChild(document.createTextNode(n.v)); continue; }
+      if (n.t === 'code') { parent.appendChild(el('code', null, n.v)); continue; }
+      if (n.t === 'link') {
+        var a = el('a');
+        a.href = n.href;  // safeHref 已只放行 http(s)
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        renderInline(a, n.c);
+        parent.appendChild(a);
+        continue;
+      }
+      var wrap = el(n.t === 'strong' ? 'strong' : n.t === 'em' ? 'em' : 'del');
+      renderInline(wrap, n.c);
+      parent.appendChild(wrap);
+    }
+  }
+
+  function renderBlocks(parent, blocks) {
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i], node;
+      if (b.t === 'h') {
+        node = el('h' + Math.min(6, Math.max(3, b.level + 1)));  // 页面自己有 h1、h2，回复里的 # 和 ## 都从 h3 排起
+        renderInline(node, parseInline(b.text));
+      } else if (b.t === 'p') {
+        node = el('p');
+        for (var j = 0; j < b.lines.length; j++) {
+          if (j) node.appendChild(el('br'));
+          renderInline(node, parseInline(b.lines[j]));
+        }
+      } else if (b.t === 'ul' || b.t === 'ol') {
+        node = el(b.t);
+        if (b.t === 'ol' && b.start !== 1) node.start = b.start;
+        for (var k = 0; k < b.items.length; k++) {
+          var li = el('li');
+          renderInline(li, parseInline(b.items[k].text));
+          renderBlocks(li, b.items[k].blocks);
+          node.appendChild(li);
+        }
+      } else if (b.t === 'quote') {
+        node = el('blockquote');
+        renderBlocks(node, b.blocks);
+      } else if (b.t === 'code') {
+        node = el('pre');
+        node.appendChild(el('code', null, b.text));
+      } else if (b.t === 'hr') {
+        node = el('hr');
+      } else if (b.t === 'table') {
+        node = el('div', 'md-table');
+        var table = el('table'), thead = el('thead'), tr = el('tr'), tbody = el('tbody');
+        for (var h = 0; h < b.head.length; h++) {
+          var th = el('th');
+          renderInline(th, parseInline(b.head[h]));
+          tr.appendChild(th);
+        }
+        thead.appendChild(tr);
+        for (var r = 0; r < b.rows.length; r++) {
+          var row = el('tr');
+          for (var c = 0; c < b.head.length; c++) {
+            var td = el('td');
+            renderInline(td, parseInline(b.rows[r][c] == null ? '' : b.rows[r][c]));
+            row.appendChild(td);
+          }
+          tbody.appendChild(row);
+        }
+        table.appendChild(thead);
+        table.appendChild(tbody);
+        node.appendChild(table);
+      } else continue;
+      parent.appendChild(node);
+    }
+  }
+
+  function renderMarkdown(container, text) {
+    renderBlocks(container, parseMarkdown(text));
+  }
+  global.BarryAgentInternals.renderMarkdown = renderMarkdown;  // 给浏览器里的版式检查用
+
+  /** 一轮结束后的样子：按 Markdown 排好。生成过程中仍是逐字追加的纯文字。 */
+  function showFinished(text) {
+    clear(dom.outBody);
+    state.outText = null;
+    dom.outBody.classList.add('is-md');
+    renderMarkdown(dom.outBody, text);
+  }
+
   function beginOutput(run) {
     var turn = turnFor(run);
     if (turn) { turn.live = true; turn.started = true; }
@@ -1005,6 +1241,7 @@
     dom.outEmpty.hidden = true;
     dom.outBody.hidden = false;
     dom.outBody.setAttribute('aria-busy', 'true');
+    dom.outBody.classList.remove('is-md');
     clear(dom.outBody);
     state.outText = document.createTextNode(turn ? turn.text : '');
     dom.outBody.appendChild(state.outText);
@@ -1021,6 +1258,7 @@
     dom.outBody.setAttribute('aria-busy', 'false');
     if (state.caret && state.caret.parentNode) state.caret.parentNode.removeChild(state.caret);
     state.caret = null;
+    if (turn && turn.text) showFinished(turn.text);
   }
 
   function appendDelta(text, run) {
@@ -1054,8 +1292,11 @@
       run.outputCapped = raw.length > safe.length;
     }
     if (turnOnCanvas(turn)) {
-      if (!state.outText) beginOutput(run);
-      state.outText.data = safe;
+      if (turn && turn.started && !turn.live && safe) showFinished(safe);  // 已经收尾的一轮，直接排好版
+      else {
+        if (!state.outText) beginOutput(run);
+        state.outText.data = safe;
+      }
       maybeScroll();
     }
     if (raw.length > safe.length) {
