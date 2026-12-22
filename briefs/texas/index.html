@@ -2183,10 +2183,11 @@ function olConnect(msg){
   if(msg) OL.want=msg;
   if(OL.ws?.readyState===0) return;
   const ws=OL.ws=new WebSocket(OL_WS);
-  const timeout=OL.code?22000:Math.min(45000,Math.max(1,OL.openUntil-Date.now()));
+  // The first handshake after scale-to-zero can take over a minute.
+  const timeout=OL.code?22000:Math.min(75000,Math.max(1,OL.openUntil-Date.now()));
   OL.timeout=setTimeout(()=>{if(OL.ws===ws) olDrop();},timeout);
   if(!OL.code&&!OL.retry) OL.hint=setTimeout(()=>{
-    const el=$('#olwait');if(OL.ws===ws&&el) el.textContent='连接比平时慢，请稍候…';
+    const el=$('#olwake');if(OL.ws===ws&&el) el.hidden=false;
   },3500);
   ws.onopen=()=>{
     if(OL.ws!==ws) return;
@@ -2203,7 +2204,8 @@ function olOn(m){
     return;
   }
   if(m.t==='left'){olFinish(m);return;}
-  if(m.t==='err'&&!OL.code){OL.err=m.msg;OL.busy=false;olPaint();return;}
+  // A rejected join must not keep an idle container alive with heartbeats.
+  if(m.t==='err'&&!OL.code){olDisconnect();olClearRoom();OL.err=m.msg;OL.busy=false;olPaint();return;}
   if(m.t==='closed'||m.t==='kicked'||(m.t==='err'&&!OL.connected)){
     olDisconnect();OL.code=null;OL.lobby=null;OL.busy=false;
     OL.err=m.t==='kicked'?'你在别的窗口打开了这个房间':m.msg||'房间已关闭';
@@ -2299,7 +2301,7 @@ function olLobby(code){
 }
 function olEnter(msg){
   if(OL.busy) return;
-  OL.openUntil=Date.now()+100000;OL.retry=0;
+  OL.openUntil=Date.now()+135000;OL.retry=0;
   OL.busy=true;OL.err='';olConnect(msg);olPaint();
 }
 function olCashout(){
@@ -2333,7 +2335,12 @@ function olPaint(){
   olHeader();
   const v=$('#olveil');if(!v) return;const box=v.querySelector('.olbox'),L=OL.lobby,err=OL.err?`<p class="olerr">${olEsc(OL.err)}</p>`:'';
   if(!L){
-    if(OL.busy){box.innerHTML='<h2 id="olwait" aria-live="polite">'+(OL.retry?'连接中断，正在自动重试…':'正在连接牌桌…')+'</h2><button class="ghost" id="olquit">取消</button>';$('#olquit').onclick=olOffline;return;}
+    if(OL.busy){
+      box.innerHTML=`<h2 id="olwait" aria-live="polite">${OL.retry?'正在自动重试…':'正在连接牌桌…'}</h2>
+        <p class="why" id="olwake" role="status" ${OL.retry?'':'hidden'}>牌桌空闲时会休眠，唤醒可能需要约 1 分钟。连上后会自动进入，无需刷新。</p>
+        <button class="ghost" id="olquit">取消</button>`;
+      $('#olquit').onclick=olOffline;return;
+    }
     if(S.online){box.innerHTML=err+'<button class="ghost" id="olquit">回单机</button>';$('#olquit').onclick=olOffline;return;}
     box.innerHTML=`<h2>在线房间</h2><p class="why">2 人即可开局，最多 6 人。中途加入从下一手入座，初始筹码 2,000。空位由机器人补齐。</p>
       <label class="olf">你的名字<input id="olname" maxlength="12" value="${olEsc(olName())}" autocomplete="off"></label>
