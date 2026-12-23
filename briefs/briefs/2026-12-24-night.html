@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="scroll-behavior: smooth;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-24 深夜 AI 简报</title>
+<style>
+::selection { background: #d97757; color: #fff; }
+  /* Montserrat（拉丁变量字重 100–900，自托管，仅 latin 子集）；中文自然回落 PingFang SC */
+  @font-face {
+    font-family: "Montserrat";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../assets/fonts/montserrat-latin-variable.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Montserrat", "PingFang SC", -apple-system, BlinkMacSystemFont,
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    max-width: 880px; margin: 0 auto; padding: 40px 28px;
+    color: #1f2933; line-height: 1.7; background: #f7f8fa;
+    position: relative;
+  }
+  .corner-meta {
+    position: absolute;
+    top: 28px; right: 28px;
+    text-align: right;
+    font-size: 10.5px;
+    color: #9aa5b1;
+    line-height: 1.6;
+    letter-spacing: 0.2px;
+  }
+  .corner-meta .brand {
+    font-weight: 600;
+    color: #5e6b78;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .corner-meta { top: 14px; right: 12px; font-size: 9px; }
+    .corner-meta .brand { font-size: 9.5px; }
+  }
+  header {
+    border-bottom: 3px solid #1f6feb;
+    padding-bottom: 20px; margin-bottom: 28px;
+  }
+  header .kicker {
+    color: #1f6feb;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5e6b78;
+    letter-spacing: 1px;
+  }
+  .meta { color: #5e6b78; font-size: 14px; }
+  .meta strong { color: #1f6feb; font-weight: 600; }
+
+  .tldr {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border-left: 4px solid #1f6feb;
+    border-radius: 10px;
+    padding: 20px 26px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .tldr h2 {
+    margin: 0 0 12px; font-size: 13px;
+    color: #1e40af; text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 700;
+  }
+  .tldr ul {
+    margin: 0; padding-left: 20px;
+    font-size: 15px; color: #1f2933;
+    line-height: 1.75;
+  }
+  .tldr li { margin-bottom: 6px; }
+  .tldr li::marker { color: #1f6feb; }
+  .tldr-hint {
+    font-size: 11px; color: #5e6b78;
+    font-weight: 400; text-transform: none;
+    letter-spacing: 0; margin-left: 4px;
+  }
+  .tldr-jump {
+    color: inherit; text-decoration: none;
+    border-bottom: 1px dashed rgba(31, 111, 235, 0.35);
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .tldr-jump:hover {
+    color: #1f6feb;
+    border-bottom-color: #1f6feb;
+    border-bottom-style: solid;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #ffffff; border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h3 {
+    margin: 0 0 14px; font-size: 13px; color: #5e6b78;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 14px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: #5e6b78; }
+  .stat-row .value {
+    font-weight: 600; color: #1a1a1a; font-variant-numeric: tabular-nums;
+  }
+  .stat-row .value.hi { color: #1f6feb; }
+
+  .hot-kw { margin-top: 2px; }
+  .hot-kw-chart {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .hot-kw-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .hot-kw-row .kw-name {
+    color: #5e6b78; font-weight: 500;
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hot-kw-row .bar-track {
+    background: #fef3e2; border-radius: 4px;
+    height: 14px; overflow: hidden; position: relative;
+  }
+  .hot-kw-row .bar-fill {
+    background: linear-gradient(90deg, #fb923c, #ea580c);
+    height: 100%; border-radius: 4px;
+    min-width: 2px;
+  }
+  .hot-kw-row .kw-count {
+    color: #c2410c; font-weight: 700;
+    text-align: left; font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topics-section h2 {
+    margin: 8px 0 16px; font-size: 18px; color: #1a1a1a;
+    border-left: 3px solid #1f6feb; padding-left: 12px;
+  }
+  .topic {
+    background: white; padding: 22px 24px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 14px;
+    border-left: 4px solid #1f6feb;
+    scroll-margin-top: 20px;
+  }
+  .topic:target {
+    box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.25);
+    animation: t-flash 1.6s ease-out;
+  }
+  @keyframes t-flash {
+    0%   { background: #ebf3ff; }
+    100% { background: white; }
+  }
+  .topic-meta {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: #5e6b78; margin-bottom: 10px;
+  }
+  .topic-meta .author { font-weight: 600; color: #1a1a1a; }
+  .topic-meta .source {
+    color: #1f6feb; font-size: 12px;
+    background: #ebf3ff; padding: 2px 8px; border-radius: 4px;
+  }
+  .topic-title {
+    font-size: 17px; font-weight: 600; color: #1a1a1a;
+    margin: 6px 0 12px; line-height: 1.45;
+  }
+  .topic-content {
+    white-space: pre-wrap; word-wrap: break-word;
+    font-size: 15px; color: #2d3748;
+  }
+  .topic-content mark, .topic-title mark {
+    background: linear-gradient(transparent 55%, #fde68a 55%);
+    color: inherit; padding: 0 1px;
+    font-weight: 600;
+  }
+  .topic-foot {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed #e5e7eb;
+    display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .kw-tags { flex: 1; min-width: 0; }
+  .kw-tag {
+    display: inline-block; background: #fff4e5; color: #c2410c;
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; margin: 2px 4px 2px 0;
+    font-weight: 500;
+  }
+  .origin-link {
+    font-size: 12px; color: #1f6feb; text-decoration: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .origin-link:hover { text-decoration: underline; }
+  .empty {
+    background: white; padding: 70px 40px; text-align: center;
+    color: #5e6b78; border-radius: 10px; font-size: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .empty .icon { font-size: 42px; margin-bottom: 14px; opacity: 0.35; }
+  footer {
+    margin-top: 50px; padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+    color: #9aa5b1; font-size: 12px; text-align: center; line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    body { padding: 24px 16px; }
+  }
+  @media print {
+    body { background: white; max-width: none; padding: 20px; font-size: 12px; }
+    .topic, .summary-grid .card, .empty { box-shadow: none; border: 1px solid #e5e7eb; }
+    .topic { page-break-inside: avoid; }
+  }
+  /* Barry RS 首页标识：48px 方块，蓝底 + 1px 白色内描边，点击回主站首页 */
+  .barry-rs-home { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+    width:48px; height:48px; flex:none; background:#1B34E8; color:#fff; text-decoration:none;
+    box-shadow:inset 0 0 0 1px #fff; line-height:1; border-radius:2px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .barry-rs-home:hover { box-shadow:inset 0 0 0 2px #fff; }
+  .barry-rs-home .brs-top { font-size:8px; font-weight:600; letter-spacing:0.12em; text-indent:0.12em; }
+  .barry-rs-home .brs-bot { font-size:18px; font-weight:800; letter-spacing:0.04em; margin-top:3px; }
+  header .barry-rs-home { margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="corner-meta">
+  <div class="brand">from BarryYJJ &nbsp;|&nbsp; 🌋 Token燃烧</div>
+  <div>v4.3 &nbsp;·&nbsp; 2026-12-24 01:30:50</div>
+  <div>仅供研究参考 &nbsp;·&nbsp; 不构成投资建议</div>
+</div>
+<header>
+  <a class="barry-rs-home" href="https://barryai.cn/" aria-label="返回 Barry RS 首页" title="返回 Barry RS 首页"><span class="brs-top" aria-hidden="true">BARRY</span><span class="brs-bot" aria-hidden="true">RS</span></a>
+  <div class="kicker">现在在交易什么</div>
+  <h1>2026-12-24 深夜 AI 简报</h1>
+  <div class="meta">
+    覆盖时段 <strong>2026-12-23 20:30</strong> &nbsp;→&nbsp; <strong>2026-12-24 01:30</strong>
+  </div>
+</header>
+
+<div class="summary-grid">
+  <div class="card">
+    <h3>本期数据</h3>
+    <div class="stat-row"><span class="label">扫描帖数</span><span class="value">70</span></div>
+    <div class="stat-row"><span class="label">AI 命中</span><span class="value hi">24 条</span></div>
+    <div class="stat-row"><span class="label">市场信息AI含量</span><span class="value">34.3%</span></div>
+    <div class="stat-row"><span class="label">时间窗</span><span class="value">5 小时</span></div>
+
+  </div>
+  <div class="card">
+    <h3>今日热词 Top 8</h3>
+    <div class="hot-kw"><div class="hot-kw-chart"><div class="hot-kw-row"><span class="kw-name">算力</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="kw-count">9</span></div><div class="hot-kw-row"><span class="kw-name">AI</span><div class="bar-track"><div class="bar-fill" style="width:89%"></div></div><span class="kw-count">8</span></div><div class="hot-kw-row"><span class="kw-name">Anthropic</span><div class="bar-track"><div class="bar-fill" style="width:56%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">Rubin</span><div class="bar-track"><div class="bar-fill" style="width:56%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">数据中心</span><div class="bar-track"><div class="bar-fill" style="width:56%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">大模型</span><div class="bar-track"><div class="bar-fill" style="width:56%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">英伟达</span><div class="bar-track"><div class="bar-fill" style="width:56%"></div></div><span class="kw-count">5</span></div><div class="hot-kw-row"><span class="kw-name">GPT</span><div class="bar-track"><div class="bar-fill" style="width:56%"></div></div><span class="kw-count">5</span></div></div></div>
+  </div>
+</div>
+
+<div class="tldr">
+  <h2>今日要点 <span class="tldr-hint">· 点击跳到原帖</span></h2>
+  <ul><li><a class="tldr-jump" href="#t-22258128441122811">SpaceX被曝2027年拟采购2500亿美元英伟达芯片，算力胃口拉满，兑现还看官方确认与融资进度</a></li><li><a class="tldr-jump" href="#t-55521851448858184">HBM扩产仍追不上胃口：测算2027年供给增长55%仍缺7.2亿GB，英伟达Rubin与Alphabet第八代芯片吃掉近75%需求</a></li><li><a class="tldr-jump" href="#t-22258128441442811">国产算力紧缺开始兑现为涨价：燧原科技四代卡面向非互联网客户拟提价100%，2027年元旦起执行</a></li><li><a class="tldr-jump" href="#t-22258128441412411">Kimi把智能打成折扣商品：K3.2 Flash智能指数追平K3.1 Pro，单任务综合成本下降66%，应用普及再降门槛</a></li><li><a class="tldr-jump" href="#t-14425845118812242">AI付费从大厂预算走进中小企业账单：美国银行客户年内单户AI支出增长超26%，生产力回报仍待交卷</a></li><li><a class="tldr-jump" href="#t-82258128441422412">机器人开始算替人工资账：继峰股份试点按当前效率已可打平人工成本，2027年计划内部部署962台，放量看落地</a></li></ul>
+</div>
+
+<div class="topics-section">
+  <h2>命中内容（按时间倒序）</h2>
+  <div class="topic" id="t-82258128415885452">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 01:25 · 👁 29</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">信息复盘与预期差梳理（12-2...</div>
+  <div class="topic-content">信息复盘与预期差梳理（12-23 07:07~12-24 01:07）
+
+一句话总览：MATCH 从「博弈预期」变成「立法事实」，市场按最坏情形砸盘，同一窗口的外资投行、ASML 官方、欧盟与星球一手观点却齐声说「影响可控、已定价、只是以后更难改」。
+
+一、窗口与口径：短评与信息 211 条（8 页）、基业长青 48 条（2 页），共 259 条，按 topic_id 去重、清洗标签、剔除纯附件，正文覆盖 07:28~00:29 与 07:51~01:05。第三数据源 ima「浑水调研」三库 00:33-01:05 增量含「12月23日」文件夹 299 个、置顶 SemiAnalysis 报告与 11 份带 <mark>AI</mark> 摘要的专家访谈 PDF。
+
+二、MATCH 法案：立法事实 vs 三套相反解读（本轮最大预期差）。美东 12/20 参议院通过 S.6088（MATCH 纳入第 3 条），12/21 众议院 331-0 全票通过同一文本，待总统签署、成法后 150 天内发布细则（可再延 90 天）；市场按最坏情形砸盘 ASML -4.63%、<mark>英伟达</mark> -4.60%、CDNS -13.86%、费半 -4.57%；ima 置顶把它拆为 MATCH、BLADE、Super RASA、<mark>AI</mark> Overwatch 等条款。反方一（12:36 外资投行「影响可控」）：ASML 中国约占收入 20%，但 1980i 及以上浸没式与干法工具约占中国系统业务一半、服务占收入 28%，最坏情况是总收入约 10%，而非市场传的 10-20%；维持 2027 年浸没式 DUV 扩产 30% 并评估 2028 年超 30%；若 ASML 限制全面收紧，中国区存储供给冲击排序 <mark>HBM</mark> 大于常规 DRAM 大于 NAND，「长鑫放不了量，韩国存储大厂正好接盘」。反方 ASML 官方称实施复杂含政府间谈判、维保若出问题会加速中国供应链突破；一手观点「原来怎么样现在怎么样，只是以后更难改了」；ima 置顶 SemiAnalysis 警告可能超出 BIS 执行能力、<mark>三星</mark>和 SK <mark>海力士</mark>在华晶圆厂被明确豁免。特朗普改口「再看看」并警告法案「可能大幅打压芯片股」；摩根大通基准「顶层平静、底层摩擦」：浸没式管制可能使中国晶圆代工及存储产能推迟两至三年、严重情形 <mark>AI</mark> 基建支出减少约 10%。长江金属给出两个时点：新增稀土管制暂缓期 2027/1/10 届满、镓锗锑对美加严措施 1/27 届满，我国稀土冶炼及磁材产量占全球超九成；23:17 分歧关键在执行层面而非条文，短期主动权在供给端、长期不利。
+
+三、<mark>GPT</mark>-Ada 外溢：市场按替代定价，产业按放大定价。EDA 双雄暴跌被拆成三层：法案用「任何适用物品」字眼（CDNS 中国营收占比约 15% 高于 SNPS 的 10%）；市场误读 <mark>GPT</mark>-Ada 自主设计 64 位 RISC-V，实际 <mark>OpenAI</mark> 与新思是 <mark>agent</mark> 运用 EDA 工具、按 token 收费分成，并未绕过 EDA，展示仅限 RTL 设计、仿真验证与性能估算，远未完成流片和硅后验证。但 SNPS 特定验证场景许可证需求达原来 5-10 倍、CDNS <mark>英伟达</mark>单工程师 RTL 验证效率 +40 倍；SemiAnalysis 补齐同等优化后 <mark>GB300</mark> 吞吐也 +4.64 倍至 500 tok/s，软件提效是把 <mark>GPU</mark> 有效生命周期拉长至五年以上。12/22 <mark>MiniMax</mark> 与华大九天、概伦电子等四家国产 EDA 合作，M4 已调用 7 款国产 EDA 完成 427.5 万逻辑门加速器从 RTL 到物理版图并通过 FPGA 验证，10 余款国产 EDA 已接入强化学习环境，<mark>Agent</mark> 通过 API 调用工具绕开工程师操作习惯壁垒。12:17 原理推测 Multi-Environment RLVR 加并行测试时间搜索，仿真训练内部模型得分 0.26→0.52；Google 后训练 VP 访谈：发布间隔从 200 天以上缩到 28 天内两款、10 万工程师每天测试，但全球周活超 10 亿而美国仅 6% 家庭为 <mark>AI</mark> 订阅付费；花旗 2027 展望：已发布 406 个模型（2025 全年 298）、<mark>智能体</mark> token 用量同比 +40 倍、AWS 与 GCP 积压订单 5780/5610 亿美元、三大云资本开支约 8210 亿美元，但增量资本开支预计 2027 年见顶。
+
+四、物理 <mark>AI</mark> 与 T 链排产：时点后移硬证据 vs 仍按 100 万台做分母。09:17「出处未知，注意风险」Optimus 排产：2026 Q3 初周产不足 50 台→年底稳定 1000 台，整线自动化率 50-60%，灵巧手组装、电传感标定及线束链接仍严重依赖人力；2026 全年下线 1.5-2 万台且不对外销售，年底仅 200-300 台 B 端闭门测试（每 30 台配 1 名驻场工程师）。2027 上半年有意压制产能、3-4 月 AI4 切 AI5、Q1 周产 1000-2000 台、Q2 恢复 2000-2500、下半年才大规模扩产、年底冲刺周产 10000 台；分母端仍按 100 万台对应 200 万只手与全生命周期千万只外推。同日最清醒的刹车：π 创始人莱文专访：<mark>AI</mark> 跃升主要靠数据而非算法，仿真只保证「看起来对」，机器人没有清晰规模定律，「装宜家一年内可行，打扫民宿还很遥远」，第一批机器人可能是给<mark>数据中心</mark>机柜布线。天风新材料：行业训练数据约 50 万小时、2030 年需求 1000 万小时、缺口约 95%，遥操作员每天有效产出仅 2-3 小时；00:01 申万汽车证实正是继峰股份产线，面套压印与花样机缝纫 2 个场景稳定运行 3 周、成功率 100%、控制精度 0.5 毫米、频率 1000 赫兹，预计 27 年有望获外部订单；<mark>中际旭创</mark>电话会称需求指引不等于实际出货量、中间有物料缺口会打折扣。
+
+五、SpaceX 2500 亿美元<mark>英伟达</mark>订单：最大单一叙事，但融资缺口与官方未确认。纽约时报援引知情人士，SpaceX 预计 2027 年采购约 2500 亿美元<mark>英伟达</mark>芯片，约占<mark>英伟达</mark>同期预计销售额 7000 亿美元的 36%（另一口径三分之一）；00:01 时间线：11/25 FCC 批准 Starmind 星座（最多 100 万颗轨道<mark>数据中心</mark>卫星），12/1 发布 Kyber Galaxy（72 颗 <mark>Rubin</mark> <mark>GPU</mark> + 36 颗 <mark>Vera</mark> CPU），长期潜在芯片需求最高 4 万亿美元、目标每年 100GW，首次发射 2027 Q4。中信前瞻给分母：26Q3 额定功率 1.7GW、SI 收入 75.6 亿美元环比 +195% 占比 52% 首超通信，<mark>Anthropic</mark> 与 Google 合计约 482 亿美元年化<mark>算力</mark>服务费但合同均设提前终止条款，436 亿美元 <mark>GPU</mark> 融资租赁利率约 8.28%，现金及短期证券约 898 亿美元「难以支撑公司扩产计划」。工程侧超预期：星舰第 16 次飞行首次实现一二级全部被塔臂捕获，部署 24 颗 V3 星链（24Tbps），所有发动机正常、热防护良好、两级均将复用，累计 6 次塔架捕获；估值须用 2031 年 EBITDA 因价值基石在轨道<mark>数据中心</mark>，目标价 268 美元、领先竞争对手约十年。
+
+六、存储与被动元件：现货崩、合约挺、原厂囤，五套口径互不收敛。08:07 KIS 称这次供应商意识到北美<mark>服务器</mark>客户潜在需求依然强劲，选择短期积累库存、后期以更高价格出售而非把过剩库存推向市场，「目前的库存积压实际上对内存供应商有利」；00:09 I/O Fund 称<mark>美光</mark> 1-gamma 占其 DRAM 比特产出 2/3 以上、1-delta 要到 2027H2 量产，2027 全球 <mark>HBM</mark> 需求 <mark>Rubin</mark> 39%、Alphabet 第八代 36%、MI450 13%、Trainium3 7%，即便供给 +55% 至 58.1 亿 GB 对比 65.3 亿 GB 需求仍缺约 7.2 亿 GB；ima 头部 NAND 原厂调研归因于口径：企业级 SSD 需求强劲、云厂接受约 15% 涨价并锁 LTA，客户端疲软致合约价涨幅低于预期、现货价因中国库存外流跌约 30% 但现货仍高于合约价，合约价仍高于 LTA 底价约 10-15%、约 60% 签约量受底价保护，美国云厂新增需求仅约 60% 能被满足，若价格承压 Kioxia 等拟放缓制程迁移。另一边 NAND 现货 512Gb 从 22 美元跌至约 9 美元有价无市、韩媒称紧张延续至 2033、TrendForce 却下调 2027 需求预测说 DRAM/NAND 转小幅供过于求；高盛称存储今年涨约 300%、2027 涨幅放缓至 10-15%、2028 转跌约 15%。<mark>AI</mark> 对同比核心 PCE 总贡献稳定在略低于 0.5 个百分点，2027 年底降至约 0.15、2028 年底约 -0.05，「是科技硬件典型繁荣—萧条周期的温和版本」。LG Innotek 投 2.3 万亿韩元扩建 FC-BGA；基业长青 09:14 逐条辟谣 mSAP 砍单降价传闻：头部 <mark>PCB</mark> 厂仍订单大于产能、龙头基准报价没有明显下降反而新进入厂商接单价格提升、27 年有望维持相对健康供需格局。
+
+七、网安/PQC：最热叙事 vs 一手专家的预算腰斩。08:22 复盘：八部门联合发文支持民企牵头量子科技与可控核聚变国家重大技术攻关，阿里云四管齐下推进后量子密码迁移，<mark>DeepSeek</mark> V4.1-Flash 在 Thoughtful Lab 网安评估 33.43 分居首、仅需 23 美分即可入侵 IT 系统，香港部分券商银行 IT 人员取消圣诞假期赶在平安夜前修补漏洞。00:10 Axios 独家：清华博士后张凯毅用 <mark>GPT</mark>-6.3 Astra 发现求解现代密码学数学问题新方法、涉及椭圆曲线密码学，安全领域负责人正准备「可能不到六个月就必须弃用现代加密技术」，<mark>OpenAI</mark> 与 <mark>Anthropic</mark> 把时间线从数年后提前至 2027 年上半年，NSA 涉密简报会使通报推迟约六周，<mark>Anthropic</mark> Opus 5.6 会阻止大多数密码学研究；最硬反方（基业长青 09:15 一手专家）：金融/政企网安预算普遍腰斩（极端仅剩 10%），安全<mark>大模型</mark>无法单卖，传统大厂 2-3 年内不会重投 PQC、QKD 或先于 PQC 落地，<mark>AI</mark> 安全产品成本未降反升。ima 网络设备调研给量级：硬件级 PQC 带来约 8%-15%、中位约 10% 整机溢价，强监管客户在园区网和路由器占比约 14% 和 20%，搭载 PQC 的整机规模初步估算仅约 4.3 亿美元，园区交换机高增长根本驱动仍是 Wi-Fi 7 升级与换机周期。<mark>智谱</mark>口径混乱需单列：一边是 28-29 亿美金 ARR，一边传言把收入一致预期从 60 多亿下调到 45 亿、自己打算交 50 亿并称「ARR 还是 30 亿美金」，币种口径不统一，直接比较会得出错误增速。大摩软件估值观察：软件板块当周 +4.4%，CoreWeave +36%、Nebius +26%、甲骨文 +24% 领涨，近一月 Netskope +67.2%、Fortinet +44%、Palo Alto +43.4%，但空头持仓最高仍是 CoreWeave 26.0%、Nebius 22.8%，整体自由现金流倍数较峰值低约 70%，网安板块相对基础设施及 SaaS 呈溢价。
+
+八、国产<mark>算力</mark>与超节点：涨价、两万卡、十万卡，ima 给出交付瓶颈序列。13:37 摩尔线程 MTT S5000 首次单体智算集群两万卡全部交付、终端客户已全部上架点亮，与京东云拟建十万卡国产智算集群，<mark>智谱</mark>合作推理方案投入生产环境；08:22 引路透称<mark>英特尔</mark>获<mark>字节</mark>阿里<mark>腾讯</mark>等合计超 200 万颗 Crescent Island 采购承诺、潜在订单约 160-220 亿美元；00:04 眸深 MotionBrain 1.0 在 9 项实时仿真中云端 Token 消耗降 99.1%、<mark>大模型</mark>实时控制响应时间提升 286 倍。00:04 <mark>燧原</mark>四代卡 2027/1/1 涨价 100%；<mark>Kimi</mark> K3.2 Flash 单任务综合成本 4.59→1.54 美元（-66%）、10 个子 <mark>Agent</mark> 并行使时间 -49% 且 Token -65%；ima <mark>服务器</mark>调研称 <mark>Rubin</mark> 计算托盘约 13K 但整机柜仅约 600 柜。<mark>OpenAI</mark> 采购 <mark>TPU</mark> 调研称已签联发科版 <mark>TPU</mark> v8e 正式订单、推理依托与博通联合开发 <mark>ASIC</mark>，实际交付受 <mark>CoWoS</mark>、<mark>HBM</mark> 与联发科就绪度制约、原定快速交付难兑现，瓶颈已从芯片供给转向 <mark>HBM</mark> 成本、先进封装、量产良率、电力与部署能力；<mark>OpenAI</mark> Skydive 专家：本质是「全双工全流式语音交互」与「云端 Computer Use」嫁接，计算在云端但高 token 消耗，具身物理操控仍受训练数据和精度限制，超级 App 可阻断 GUI <mark>Agent</mark>。09:09 火山引擎展示 veL576 超节点及 800V 直流供电（MW 级 Sidecar 供两台 500kW 机柜、45kW <mark>液冷</mark> PSU 功率较风冷提升至 3 倍）。
+
+九、市场结构与资金：成交年内新低、拥挤度回落、恒科逆势、信用跑赢股票。高盛中国收盘：上证 -0.68% 午后走弱再度失守 3600、「午休过后没有明确的利空导火索，但大盘科技股走弱带来拖累」，总成交额 1.32 万亿元、较前一日下降 8.6%、创出年内新低，尾盘北向活跃但买盘力度不足；08:22 复盘给的是前一日 12/22 口径：成交 14433 亿、增量 746 亿、食品饮料银行煤炭领涨的传统防御结构，二六三一个澄清公告直接跌停影响整个网安量子题材情绪，机器人有实打实催化但批量冲高回落留下对子顶，两日成交口径需分开。00:05 财通策略复盘 1990/2000/2006/2012/2019 五次投资增速见顶后成长向价值切换；拥挤度计算机从 63.1% 降至 54.9%（-8pcts）；高盛 CAS 称标普 11 个行业 9 个收涨、信用资产再度跑赢股票大盘；恒指 +1.63% 四连涨、<mark>腾讯</mark> +4.70%、美团 +4.11%，归因空头回补加利空钝化加资金切向应用叙事。纳指 100 杠杆 ETF 近 5 日 +19.30 亿美元、处近 3 年 98.3% 分位；宏观分母：10 年期美债收益率上行 3.1bp 至 5.016%、实际利率 2.86%，市场预计美联储明年 1 月加息概率 85%；00:06 浙商宏观称民主党掌控两院后四类政策为财政（若五项法案快速通过美国 27 年赤字率最多抬高约 1.1%）、美伊、关税、<mark>AI</mark> 监管（提出「词元」税与<mark>数据中心</mark>用电消费税设想）。
+
+十、20 条预期差清单：
+
+1. MATCH 最坏情形被误读为 10-20% 收入：市场用「ASML 中国占收入 20%」直接砸 -4.63%，外资投行拆到浸没式加干法约占中国系统业务一半、服务占收入 28% 后给出总收入约 10%，并称影响已基本被定价、维持 WFE 未来 2-3 年双位数增长与四家跑赢大盘评级。
+2. 「利空落地」与「无新增措施」同日成立：331-0 全票通过是立法事实，但一手观点明确「原来怎么样现在怎么样，只是以后更难改了」，股市层面影响远大于实际影响，真正卖压来自机构把博弈落地当清仓点。
+3. 特朗普签字其实已不重要：市场还在押注口袋否决，22:17 已指出新旧国会都有 S.6088 的 2/3 多数；150 天细则加荷兰与欧盟反对、维保需荷兰许可证构成实质缓冲。
+4. <mark>美光</mark>是 MATCH 主要推手却跟着芯片股一起跌：公开游说备案与 CEO 4 月闭门圆桌显示<mark>美光</mark>推动立法，冲击排序 <mark>HBM</mark> 大于常规 DRAM 大于 NAND，<mark>美光</mark> -4.02% 且盘中已开启回购，是错杀还是提前定价值得跟踪。
+5. MATCH 可能利好美国设备商：外资明确增量影响主要限于服务收入，并称可能拉平沉积与蚀刻市场竞争格局，市场只交易了「非美 WFE 承压」的一半。
+6. EDA 跌 10-14% 但工具用量在涨 5-10 倍：SNPS 特定验证场景许可证需求达原来 5-10 倍且 FY26Q4 已现 <mark>Agent</mark> 增购，CDNS <mark>英伟达</mark>单工程师 RTL 验证效率 +40 倍，论文未经第三方复现与工程实现，<mark>OpenAI</mark> 与新思按 token 分成并未绕过 EDA。
+7. 「CUDA 已死」只算了一半账：SemiAnalysis 补齐同等优化后 <mark>GB300</mark> 吞吐较公开基线 +4.64 倍至 500 tok/s，双方均优化后的真实成本差距无从定论，软件提效是把 <mark>GPU</mark> 有效生命周期拉长到五年以上。
+8. T 链 2027 上半年「有意压制产能」：Q1 周产 1000-2000 台波动、3-4 月 AI4→AI5 切换、Q2 才恢复 2000-2500、6-7 月冲刺 3000-5000、下半年才大规模扩产，与卖方按 100 万台/1000 万只手/25 万亿美金做分母形成硬时点差。
+9. 2026 全年 Optimus 只有 1.5-2 万台且不对外销售：年底 2000-2500 台周产是压力测试暂时高点、会快速回落，与「年底到 2k/周置信度较高」及金沃「日产 1200 套对应周产 900 台」的分母口径需分清。
+10. 具身大脑从叙事资产变成基座模型免费附件：模型厂随笔判断前两年专做具身大脑的基本报废、VLA 不是终局，π 创始人称没有清晰规模定律、「装宜家一年内可行，打扫民宿还很遥远」；但同日宇树/继峰产线实测 3 周成功率 100%，说明场景收敛先于通用泛化兑现。
+11. 具身数据缺口 95% 与需求螺旋上升同时成立：行业约 50 万小时 vs 2030 年 1000 万小时、遥操作员每天有效产出仅 2-3 小时，Tesla 2027 需求 1 亿小时、Figure 7000 万小时，华泰判断明年硬件会限制大脑部署。
+12. SpaceX 2500 亿美元订单未获官方确认且现金撑不住扩产：26Q3 在手现金及短期证券约 898 亿美元「难以支撑公司扩产计划」，482 亿美元年化<mark>算力</mark>服务收入合同均设提前终止条款，436 亿美元融资租赁利率约 8.28%，客户集中度偏高。
+13. 星舰工程超预期 vs 发射次数预测保守：首次一二级双捕获、24 颗 V3 星链 24Tbps、所有发动机正常，但伯恩斯坦 2027 年只预测 16 次发射、2031 约 3900 次「不到公司预测的一半」，估值必须用 2031 年 EBITDA 才能反映轨道<mark>数据中心</mark>价值。
+14. 存储五套口径互不收敛：KIS 说原厂主动囤货有利、NAND 现货 22→9 美元、I/O Fund 说 2027 <mark>HBM</mark> 仍缺 7.2 亿 GB、韩媒说紧张延续至 2033、TrendForce 下调 2027 需求预测。
+15. <mark>AI</mark> 通胀被写进 PCE 且路径已指向通缩：存储今年涨约 300%，高盛预计 2027 涨幅放缓至 10-15%、2028 转跌约 15%，<mark>AI</mark> 对同比核心 PCE 贡献从略低于 0.5 个百分点降至 2027 年底 0.15、2028 年底 -0.05，且 PCE 软件分项权重失真须待 2028 年初才更新。
+16. PQC 最热叙事 vs 预算腰斩：八部门发文、阿里云迁移、23 美分入侵 IT 系统、<mark>OpenAI</mark> 与 <mark>Anthropic</mark> 把时间线提前至 2027H1、比特币破 49000；但一手专家称金融/政企网安预算普遍腰斩、安全<mark>大模型</mark>无法单卖、传统大厂 2-3 年内不会重投 PQC，ima 估算 PQC 整机规模仅约 4.3 亿美元。
+17. <mark>智谱</mark>口径混乱：一边是 28-29 亿美金 ARR（网安占 17%-20% 约 5 亿美元、27 年目标 ARR 100 亿、首期 CapEx 500 亿 rmb、11 万卡 85% 国产），一边是传言把收入一致预期从 60 多亿下调到 45 亿、自己打算交 50 亿并称「ARR 还是 30 亿美金」，币种与口径不统一，直接比较会得出错误增速。
+18. 国产<mark>算力</mark>涨价 100% 与交付瓶颈并存：<mark>燧原</mark>四代卡 2027/1/1 涨价 100%，摩尔线程两万卡全部交付、京东拟建十万卡；但 ima 给出 <mark>Rubin</mark> 计算托盘 13K vs 整机柜仅 600 柜、2027 <mark>昇腾</mark> 960 仅约 20 万卡、国产替代需等方案成熟或量产导入。
+19. 成交年内新低但恒科逆势四连涨：A 股 1.32 万亿较前日 -8.6% 创年内新低、买卖力量比 1.23、拥挤度计算机 -8pcts；恒指 +1.63%、<mark>腾讯</mark> +4.70%、美团 +4.11%，信用跑赢股票、标普 11 个行业 9 个收涨，是结构性去杠杆而非全面风险偏好崩塌。
+20. 资本开支见顶论已被写进年度展望：花旗称增量资本开支预计 2027 年见顶、超大规模企业自由现金流 2028 年前可能为负（AWS/GCP 积压订单仍达 5780/5610 亿美元），财通复盘五次投资增速见顶后成长向价值切换；但同日 SpaceX 2500 亿美元订单、雪佛龙海上资本开支 +28.6%、深南 36 亿投 <mark>AI</mark> <mark>算力</mark>电路，分子端仍在扩张。
+
+补充高信号：云南锗业定增不超 36.2456 亿元其中 27.2456 亿投年产 100 万片磷化铟单晶片，公告引 Omdia/Yole 称 2025 全球需求约 200-210 万片而有效产能仅 60-70 万片、缺口超 70%，09:18 把「中方可能动用磷化铟出口管制反制」列为光通信下挫三重压制之首。12/23 北港 CCI5500 报 1094 元/吨、较年初 690 元累计 +59% 年内再创新高，72 港库存周环比 -4.4%、同比 -1881.7 万吨，印尼 DSI 自 2027/1/1 起对煤炭棕榈油铁合金出口加征 0.5% 服务费。雪佛龙 2027 资本开支 185-195 亿美元、海上中值 +28.6%，FPSO 盈亏平衡 20-40 美元/桶、2026-2030 年均授标预计 13.2 艘。大摩 2027 机器人年鉴：Waymo 相比人类重伤及以上事故减少 95%，特斯拉 FSD 每重大碰撞前 600 万英里（美国平均 66 万），每英里成本 1.43 vs 0.81 美元，2025 单日 8 单车辆级利润率 -16%、2035 单日 16 单 +40%。ima 12 月 22 日电话会汇总的元判断：<mark>算力</mark>资本开支在 2028 年持续性及需求侧证据上明显分歧（方正计算机偏谨慎、方正通信偏乐观），冲突数据应以公司公告、供应链订单或统一口径核验后再引用。
+
+日历：2027/1/1 <mark>燧原</mark>涨价 100% 生效、印尼 DSI 出口服务费启动、创新药首发价格机制实施；2027/1/10 部分新增稀土出口管制暂缓期届满与吉隆坡联合安排能否延期；2027 年 3 月 <mark>MiniMax</mark> 独立网安产品定档、两会中科协拟提网安合规意见稿；2027 Q4/2028 Starmind 首次发射、T 链商业公开销售、<mark>CPO</mark> 推迟至 2028、混合键合国内 2028H2 起量、存储价格 2028 转跌约 15%。风险：中方稀土/磷化铟反制超预期、S.6088 细则严于 12 月稿、T 链时点后移与 100 万台分母错配；口径混乱（<mark>智谱</mark>人民币收入 vs 美元 ARR、12/22 与 12/23 成交额、指引量 vs 实际出货量）。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">DeepSeek</span><span class="kw-tag">MiniMax</span><span class="kw-tag">OpenAI</span><span class="kw-tag">CoWoS</span><span class="kw-tag">Agent</span><span class="kw-tag">Rubin</span><span class="kw-tag">GB300</span><span class="kw-tag">数据中心</span><span class="kw-tag">ASIC</span><span class="kw-tag">中际旭创</span><span class="kw-tag">Kimi</span><span class="kw-tag">Vera</span><span class="kw-tag">大模型</span><span class="kw-tag">智能体</span><span class="kw-tag">英伟达</span><span class="kw-tag">英特尔</span><span class="kw-tag">海力士</span><span class="kw-tag">服务器</span><span class="kw-tag">CPO</span><span class="kw-tag">PCB</span><span class="kw-tag">GPT</span><span class="kw-tag">GPU</span><span class="kw-tag">TPU</span><span class="kw-tag">HBM</span><span class="kw-tag">算力</span><span class="kw-tag">字节</span><span class="kw-tag">腾讯</span><span class="kw-tag">昇腾</span><span class="kw-tag">智谱</span><span class="kw-tag">燧原</span><span class="kw-tag">三星</span><span class="kw-tag">美光</span><span class="kw-tag">液冷</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258128415885452" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258128415558452">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:29 · 👁 171</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【光大装备科技】深南电路定增落...</div>
+  <div class="topic-content">【光大装备科技】深南电路定增落地261223
+
+今天公司发了公告，披露定增发行价185.99元/股，发行数量2348.16万股，最终募资总额43.67亿元。询价阶段申购区间178.2–220元，最终发行价较底价小幅溢价，侧面反映机构对公司的认可度。
+
+共13家机构获配，锁定期6个月（27年6月解禁）。13家机构中包括公募、保险、外资、产业链公司（大族数控，获配5亿元），以及国有企业结构调整基金（获配6亿元）和国有企业混改基金（获配5亿元）。
+
+募投资金中，36亿元投向无锡<mark>AI算力</mark>电子电路产品项目，剩余7.67亿元用于补充流动资金，补流占比17.57%。无锡项目总投资45.36亿元，差额部分由公司自筹，产品聚焦<mark>AI服务器</mark>、交换机高速高密多层<mark>PCB</mark>，建设期1年。
+
+定增时间线上，6月董事会提出预案，7月拿到国资批复，8月股东大会通过，10月深交所审核、11月拿到证监会注册批文，12月完成询价、资金到账与验资，月底披露发行报告书，半年时间完成全部流程。
+
+----------
+
+免责声明：基于公开资料整理，可能存在信息滞后或更新不及时、不全面的风险；任何情况下均不构成投资建议。
+
+光大装备科技：尹会伟/孔厚融/严慧</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI服务器</span><span class="kw-tag">AI算力</span><span class="kw-tag">PCB</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258128415558452" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521851448841214">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:10 · 👁 220</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">📰独家报道：<mark>人工智能</mark>新突破缩短...</div>
+  <div class="topic-content">📰独家报道：<mark>人工智能</mark>新突破缩短加密技术的生存倒计时
+
+🔒 消息人士告诉 Axios，主要安全领域负责人正悄然为一种可能性做准备：他们可能不到六个月就必须弃用现代加密技术。这大幅缩短了许多人原本以为还很充裕的准备时间。
+💡 为何重要：新一轮由<mark>人工智能</mark>辅助的密码学研究正在加快进程，而一些机构本就难以跟上时间进度。这种紧迫感意味着，那些竞相保护最敏感数据的机构可能会来不及做好准备。
+📌 新闻背景：北京清华大学博士后研究员张凯毅使用 <mark>OpenAI</mark> 最新模型 <mark>GPT</mark>-6.3 Astra，发现了求解支撑现代密码学的数学问题的新方法，令公司高管日益担忧。
+其中一项最重要的发现涉及椭圆曲线密码学。这项技术有助于保护从加密货币交易、私人消息到软件更新等各类内容的安全。
+张凯毅提出的方法，在攻击广泛使用的椭圆曲线密码学版本时，仍慢于现有技术，但约翰斯・霍普金斯大学计算机科学教授马修・格林告诉 Axios，这为进一步探索开辟了新路径。
+格林说：“这太不可思议了。”
+🗨️ 言外之意：张凯毅此后删除了介绍这项研究的博客文章，理由是担心引发公众恐慌。
+格林等人曾公开严厉批评 <mark>OpenAI</mark> 在加密研究方面的安全防护措施；该公司在模型发布近一周后更新了使用政策，对此类研究加以限制。
+<mark>Anthropic</mark> 最新模型 Opus 5.6 于周一发布，会阻止大多数密码学研究，以及范围广泛的高级数学研究。
+<mark>Anthropic</mark> 告诉 Axios，该公司有意从广泛的防护措施着手，因为目前尚不清楚数学的哪些领域可能带来破解加密技术的下一项突破。
+⚠️ 威胁级别：公开研究成果日益增多，加上人们无法确定秘密研究已经取得了哪些发现，这让一些安全领域负责人开始质疑，哪怕有六个月时间，是否也足以升级他们最关键的系统。消息人士告诉 Axios。
+Illumio 联合创始人兼首席执行官 Andrew <mark>Rubin</mark> 告诉 Axios：“我认为，我们正在与一个并非固定不变的时钟赛跑。模型迭代、模型蒸馏、递归式自我改进，以及获得更多访问权限的人越来越多，这些因素叠加意味着，无论今天的时钟速度有多快，明天都可能快得多。”
+ExtraHop 首席执行官兼 Digicert 董事长 Greg Clark 表示，他已开始在其投资公司的投资组合中应对加密风险。
+克拉克告诉 Axios：“如果它真的被破解，后果将极其严重。”
+🌐 大局来看：亚马逊、思科、摩根大通、<mark>OpenAI</mark>、<mark>Anthropic</mark>、<mark>微软</mark>、Okta 和 Cloudflare 正在加快采用更强的密码学标准。
+<mark>OpenAI</mark> 和 <mark>Anthropic</mark> 将时间线从原先预计的数年后提前至 2027 年上半年。
+美国众多公司的转型都依赖于技术供应商，而这些供应商也必须支持新算法。
+✅ 现实校验：密码学家多年来一直敦促公司升级。
+密码学家布鲁斯・施奈尔告诉 Axios，即使取得重大突破，也可能仍然需要等待数十亿年才能破解私人电子邮件等内容。
+施奈尔还警告，当<mark>人工智能</mark>公司向公众发出的警告并未公开时，不应盲目相信它们公布的结论。
+他说：“人们会莫名其妙地感到恐慌，但没人知道自己到底在怕什么。”
+⚡ 快速了解：一些影响最为深远的研究正在闭门进行。
+在 <mark>OpenAI</mark> 和 <mark>Anthropic</mark> 取得相关发现后，美国国家安全局向科技和网络安全公司举行了涉密简报会。
+正如 Axios 此前报道的，美国国家安全局的介入使 <mark>AI</mark> 公司向行业合作伙伴通报情况的时间推迟了约六周。
+此外，我们也无法确定外国政府已经发现了什么。
+📢 引人关注的是：前参议院安全顾问克里斯托弗・布特表示，目前的警告或许已经推动了更多可能威胁加密技术的研究，包括手头有大把代币、可以随意消耗的业余爱好者。
+上周，研究人员也在公开分享彼此的研究成果，并在张的工作基础上继续推进。
+🤝 是的，但需要指出：外国开发者也可能取得类似发现。
+中国<mark>人工智能</mark>公司 <mark>MiniMax</mark> 上个月表示，其内部模型发现了拟议加密算法中的缺陷。该公司开放申请，允许符合资格的研究人员访问该模型，用于研究椭圆曲线密码学。
+⚖️ 另一方观点：密码学家认为，限制前沿 <mark>AI</mark> 反而可能妨碍构建更强大的标准。
+国际密码研究协会呼吁<mark>人工智能</mark>公司推出开放计划，不因公民身份、安全许可或机构隶属关系而区别对待。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">MiniMax</span><span class="kw-tag">OpenAI</span><span class="kw-tag">Rubin</span><span class="kw-tag">人工智能</span><span class="kw-tag">GPT</span><span class="kw-tag">微软</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521851448841214" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425845118812242">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:09 · 👁 214</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">美国银行发现，越来越多的中小企...</div>
+  <div class="topic-content">美国银行发现，越来越多的中小企业开始为 <mark>AI</mark> 付费。
+
+11 月，营收低于 5,000 万美元的客户中，购买 <mark>AI</mark> 相关服务的比例同比上升约 7 个百分点。
+→ 一年前，这一增幅约为 3 个百分点
+→ 大幅跃升出现在 10 月，11 月则维持在高位附近
+→ 从 2026 年初到 11 月，单个客户的 <mark>AI</mark> 相关支出增长超过 26%
+
+美国银行将 <mark>AI</mark> 公司和具备 <mark>AI</mark> 能力的科技公司都纳入统计，因此定义较为宽泛。该行还指出，采用 <mark>AI</mark> 并不一定会带来生产力提升。
+
+2027 年或将成为 <mark>AI</mark> 应用显著增多、并带来实际投资回报的一年。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425845118812242" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521851448858184">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:09 · 👁 214</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">📎 供给端时间线同样支撑供给偏...</div>
+  <div class="topic-content">📎 供给端时间线同样支撑供给偏紧的判断。<mark>美光</mark>的 1-gamma DRAM 已经量产超过一年，占其 DRAM 比特产出的三分之二以上；而 1-delta 节点要到2027 年下半年才会开始量产，该新节点对 2027 全年供给的贡献集中在下半年。
+📊 I/O Fund 的另一组测算展示需求结构：2027 年全球 <mark>HBM</mark> 需求中，<mark>英伟达</mark> <mark>Rubin</mark> 占 39%，Alphabet 第八代芯片占 36%，两者合计接近 75%；<mark>AMD</mark> MI450 占 13%，亚马逊 Trainium3 占 7%。即便供给提升 55% 至 58.1 亿 GB，对比 65.3 亿 GB 的需求，仍有约 7.2 亿 GB 的缺口。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Rubin</span><span class="kw-tag">英伟达</span><span class="kw-tag">HBM</span><span class="kw-tag">AMD</span><span class="kw-tag">美光</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521851448858184" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258128441122811">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:08 · 👁 219</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【中信证券前瞻】SpaceX芯...</div>
+  <div class="topic-content">【中信证券前瞻】SpaceX芯片采购计划点评：2027年<mark>英伟达</mark>芯片采购规模或达 2500 亿美元，关注后续融资进展
+
+【事件进展】
+北京时间12月23日，据《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D%E7%BA%BD%E7%BA%A6%E6%97%B6%E6%8A%A5&quot; title=&quot;%E7%BA%BD%E7%BA%A6%E6%97%B6%E6%8A%A5&quot; style=&quot;book&quot; /&gt;》援引知情人士消息，SpaceX预计将于2027年采购约2500亿美元的<mark>英伟达</mark>芯片，约占<mark>英伟达</mark>同期预计销售额（7000亿美元）的36%。报道称，SpaceX已成为<mark>英伟达</mark>最大的客户，<mark>英伟达</mark>在向SpaceX供应芯片及其他产品时给予一定价格折扣，并在部分情况下允许其优先采购零部件。目前上述采购规模尚未获得双方官方确认。
+
+【核心意义】
+我们认为，SpaceX大规模采购<mark>英伟达</mark>芯片的主要驱动力在于地面<mark>AI算力</mark>业务的快速扩张。根据公司三季报，截至2026年三季度末，SpaceX<mark>算力</mark>基础设施额定功率已达1.7GW，较二季度末的1.4GW增长21%。2026Q3公司超级智能（SI）业务实现收入75.6亿美元，环比增长195%，占公司总收入的52%，首次超过通信连接业务成为公司第一大收入来源。而从资本开支计划来看，SpaceX 在 2026 财年 Q3 业绩会上宣布了明年新增 10gw 的<mark>算力</mark>的目标。我们认为，本次芯片订单如果落地，将解决 SpaceX 2027 年扩张计划中芯片供给端问题。
+
+【商业化与后续展望】
+我们认为，外部<mark>算力</mark>需求及融资能力将成为SpaceX后续<mark>AI</mark>业务扩张的关键变量。需求端，根据<mark>Anthropic</mark>招股书及SpaceX公告，在约定<mark>算力</mark>全部交付的情况下，<mark>Anthropic</mark>及Google每月分别向SpaceX支付约31亿/9.2亿美元<mark>算力</mark>服务费用，合计对应约482亿美元年化收入规模，但相关合同均设有提前终止条款。融资端，12月1日SpaceX正式签署<mark>GPU</mark>设备融资租赁协议，涉及设备采购金额最高约513亿美元，其中融资规模约436亿美元，租赁期限约5年，加权平均利率约8.28%，相关<mark>英伟达</mark><mark>Vera</mark> <mark>Rubin</mark>芯片及配套设备预计于2027年上半年交付。截至 2026Q3， SpaceX 在手现金和短期证券等合计约 898 亿美元，难以支撑公司扩产计划，后续融资进展建议持续关注。
+
+——————
+
+欢迎联系中信证券前瞻研究团队！</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">Rubin</span><span class="kw-tag">AI算力</span><span class="kw-tag">Vera</span><span class="kw-tag">英伟达</span><span class="kw-tag">GPU</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258128441122811" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258128441122552">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:07 · 👁 219</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">三七互娱深度推荐：新品周期启动...</div>
+  <div class="topic-content">三七互娱深度推荐：新品周期启动+海外发行壁垒+<mark>AI</mark>产业链投资兑现，看好后续业绩弹性
+
+新品矩阵：2026多款重点新品陆续上线，《LastAsylum:Plague》《ZRoute:Redemption》海外表现强劲，收入逐月抬升；中性假设下，27-28年前者年流水有望达4亿美元。老产品《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3DPuzzles%26Survival&quot; title=&quot;Puzzles%26Survival&quot; style=&quot;book&quot; /&gt;》运营近六年，截至26H1累计流水超168亿，基本盘稳固。
+
+海外业务：26H1境外收入30.21亿元，同比+10.9%，营收占比42%；2026年10月国内手游发行商全球收入榜升至第5，海外发行能力持续验证。
+
+<mark>AI</mark>布局：从早期游戏生态补强延伸到物理<mark>AI</mark>、世界模型、具身感知等方向；<mark>智谱</mark><mark>AI</mark>投资已阶段性兑现，<mark>智谱</mark>、<mark>Kimi</mark>、智推时代技术落地内容生产、<mark>智能体</mark>、营销场景，兼顾投资收益与内部研发提效。
+
+盈利与估值：预计2026-2028年营收159/182/202亿元，归母净利润19.9/31.2/34.4亿元；对应PE16/10/9倍，27年利润增速弹性突出。
+
+风险提示：新游上线进度/品质不及预期、海外贸易政策变化、测算偏差、前期行政处罚风险。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Kimi</span><span class="kw-tag">智能体</span><span class="kw-tag">DPU</span><span class="kw-tag">智谱</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258128441122552" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258128441412411">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:07 · 👁 185</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【东财海外<mark>AI</mark>】<mark>Kimi</mark>首款F...</div>
+  <div class="topic-content">【东财海外<mark>AI</mark>】<mark>Kimi</mark>首款Flash模型发布，智能指数追平K3.1Pro、单任务综合成本下降66%，多<mark>Agent</mark>协作与国产<mark>算力</mark>适配加速
+
+<mark>月之暗面</mark>首次推出Flash模型，补齐高频执行场景。12月22日，<mark>月之暗面</mark>正式发布KimiK3.2Flash，主打速度、成本与性能的平衡，支持100万Token上下文及原生图片、视频输入。目前已上线KimiWork、KimiCode及网页和移动端，预计未来数周开放API及模型权重。
+
+综合智能指数追平自家旗舰，<mark>Agent</mark>知识工作能力比肩海外前沿模型。ArtificialAnalysis智能指数（v5.1）取得43分，与K3.1Pro、MiniMaxM4持平，领先DeepSeekV4.1Flash1214版本5分。<mark>Agent</mark>知识工作基准AA-Briefcase取得1747Elo，接近<mark>GPT</mark>-6.3Astra的1750Elo；软件工程基准FrontierCode-AA2.0由K3.1Pro的25%提升至30%，物理推理基准FrontierPhysics由5%翻倍至10%。
+
+API定价大幅下探，单任务综合成本下降66%。每百万Token输入2元、输出8元，较K3.1Pro分别下降85%、88%，缓存命中输入仅0.04元。尽管AA评测中Flash单任务平均输出达27.7万Token，为K3.1Pro的3.4倍，计入输入、输出及缓存费用后，单任务综合成本仍由4.59美元降至1.54美元。
+
+旗舰模型负责编排、轻量模型并行执行，多<mark>Agent</mark>协作降本提效。官方Blender演示中，K3.1Pro协调10个Flash子<mark>Agent</mark>并行搭建72个场景的冬季乐园，相较单独使用K3.1Pro，执行时间由3.5小时缩短至1.8小时（-49%），Token用量减少约65%。应用场景亦延伸至投研数据提取、科研文献处理及浏览器自动化。
+
+国产<mark>算力</mark>适配持续深化，模型降本有望释放推理需求。K3.2Flash已针对<mark>华为</mark><mark>昇腾</mark>950DT、平头哥真武M890等国产芯片完成无损推理优化适配，叠加<mark>DeepSeek</mark>开源推理框架DeepInfer对<mark>昇腾</mark>的支持、<mark>智谱</mark>GLM-Image基于<mark>昇腾</mark>完成全流程训练，国产<mark>算力</mark>在模型训推两端的应用持续拓展。我们认为，轻量模型能力提升与推理成本下行有望推动<mark>Agent</mark>向多步骤、高并发任务延伸，建议关注国产<mark>算力</mark>、<mark>云计算</mark>与MaaS、<mark>AI应用</mark>及<mark>Agent</mark>产业链。
+
+风险提示：模型权重开放进度不及预期、高Token消耗影响实际降本幅度、国产<mark>算力</mark>部署不及预期、行业价格竞争加剧。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">DeepSeek</span><span class="kw-tag">MiniMax</span><span class="kw-tag">Agent</span><span class="kw-tag">AI应用</span><span class="kw-tag">月之暗面</span><span class="kw-tag">Kimi</span><span class="kw-tag">云计算</span><span class="kw-tag">GPT</span><span class="kw-tag">算力</span><span class="kw-tag">华为</span><span class="kw-tag">昇腾</span><span class="kw-tag">智谱</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258128441412411" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258128441412452">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:06 · 👁 184</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【光刻材料】国金电子
+
+高端晶...</div>
+  <div class="topic-content">【光刻材料】国金电子
+
+高端晶圆制造：彤程新材目前证明了自己规模化高端光刻胶的量产能力，营收体量居上市公司首位，是光刻胶首选标的；承接了KrF国家02专项。南大光电25年A胶营收超过2千万，承接了ArF国家02专项。晶瑞电材25年整体光刻胶营收超过2亿，承接了G/I线国家02专项。另外老牌光刻胶和单体公司徐州博康被聚和材料投资。
+
+平台型材料公司：上海新阳26年前三季度光刻胶营收超过2千万，叠加电镀液等主营业务景气高，建议关注。鼎龙股份26年前三季度光刻胶营收超过1千万。
+
+<mark>HBM</mark>及先进封装光刻胶：飞凯材料、雅克科技、艾森股份均有关于<mark>HBM</mark>厚膜胶或临时键合胶相关研发。
+
+光刻辅材：恒坤新材是抗反射胶与底胶龙头，格林达承接了显影液国家02专项，瑞联新材在研A胶单体。
+
+光掩膜版：关注路维光电、清溢光电、龙图光罩等。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">HBM</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258128441412452" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425845118185442">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:06 · 👁 169</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【东财策略 陈果/袁野】港股互...</div>
+  <div class="topic-content">【东财策略 陈果/袁野】港股互联网反弹，何时可以更看好港股？
+
+1️⃣ 互联网龙头带动港股反弹
+
+恒指收涨1.63%，恒生科技收涨1.32%，网易、<mark>腾讯</mark>分别上涨5.14%、4.64%。南向资金净卖出19.23亿港元，<mark>腾讯</mark>净卖出额则由昨日的6.24亿港元收窄至0.11亿港元。
+
+2️⃣港股互联网的相对吸引力提升
+
+隔夜纳指下跌1.08%，中概金龙指数逆势上涨1.24%。海外科技股波动加大，市场更加重视盈利确定性，对先进芯片依赖较低、盈利相对稳定的游戏和电商平台受到青睐。圣诞假期前部分空头回补也可能放大了港股涨幅。
+
+3️⃣进一步看好港股的关键在于海外流动性改善
+
+<mark>腾讯</mark>、网易盈利预期逐步企稳，支撑港股震荡修复。但<mark>腾讯</mark><mark>AI</mark>投入仍压制利润增长，网易新品预期已部分反映，盈利上修空间有限。后续若美联储加息预期降温、美债长端利率回落，带动海外主动型资金回流，港股估值修复空间有望进一步打开。
+
+风险提示：美联储紧缩超预期、互联网企业盈利不及预期、地缘政治风险加剧。
+
+☎️欢迎联系东财策略袁野 15651998187 深度交流</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">腾讯</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425845118185442" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548158221218428">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:06 · 👁 169</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【国联民生宏观】2027美股：...</div>
+  <div class="topic-content">【国联民生宏观】2027美股：中流击水，稳舵者胜
+
+2027年的美股将驶入真正检验成色的深水区。2026年下半以来，<mark>算力</mark>投入撞上通胀黏性与紧缩，市场转入分子韧性与分母约束的正面博弈。
+
+经过前期剧烈洗盘，2027年的美股或将在高波动与高分化中，走出一条先稳住、后进攻的修复路径。
+
+盈利端，美股步入高基数后的增速换挡与韧性验证期，盈利增速虽有换挡，基本盘仍相对扎实。但盈利预测视角的差异，和市场预期的离散度暗示波动中枢难以压制。
+
+相较于此前以宏观为主导的波动，2027年分子端预期差将更趋微观与高频：上游硬件的高利润率面临竞争与回归压力，云巨头折旧加速正反噬利润表，持续高企的资本开支则阶段性挤压自由现金流与回购，前期垫高账面利润的私募股权投资收益也在退潮。
+
+估值与流动性端，最紧的时刻正在过去，流动性也迎来破局点。2027年的分母端的重点在于摸清加息终点，前期回调已提前压缩了总体估值，当紧缩步入尾声、美债波动率回落，市场便具备企稳修复的基础。
+
+更为关键的变化在于，美元流动性正站在新的缓冲渠道开通的节点：短端由美联储回购工具守住钱荒底线，中端借银行业监管松绑释放表内空间以承接科技债供给，叠加跨资产资金外溢与全球顺差美元回流，流动性相对宽松的局面或将贯穿整年。
+
+放在历史坐标系中，2027年恰处2018-2019年与1998-1999两段镜像的交汇点。既有非衰退期筹码出清与流动性兜底的安全垫，也处于科技浪潮向全行业渗透、且能耐受高利率的中局阶段。
+
+通过历史镜像复盘，我们对2027年的配置思路进行推导：配置方向上，逢低配置仍是高胜率主线；节奏上，上半年注重防御轮动抵御高波，下半年待紧缩收官后可适当放大组合弹性；风控上，需引科网后期以为戒，严守现金流质量与行业广度。
+
+配置主线上，市场或将告别过去两年单核<mark>算力</mark>普涨的格局，转向科技扩散、实体接力与银行业三条脉络。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548158221218428" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258128441415111">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:06 · 👁 163</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">机器人&amp;物理<mark>AI</mark>每日新闻速递2...</div>
+  <div class="topic-content">机器人&amp;物理<mark>AI</mark>每日新闻速递261223
+
+FigureAI发布TheLoop设施。12月22日，FigureAI官网发布TheLoop设施，部署400台Figure03人形机器人，全部搭载自研Helix模型，在模拟家庭厨房工位24小时练习放餐具、装载洗碗机；每5分钟上传试错轨迹、集中微调模型并无线推送更新策略，是面向真实物理世界的集群强化学习研究基地。
+
+宇树G1-D双臂人形落地汽配工厂。12月23日，宇树宣布已将G1-D双臂人形机器人部署到汽配工厂，承担汽车零部件生产中的多任务上料与下料作业，官方称项目阶段性试点验证中，其操作精度、控制速度与使用寿命“基本满足受测工位要求”。
+
+京东物流异狼灵巧臂规模化落地。最新数据显示：京东物流自研“异狼”灵巧臂上线以来已在真实仓库累计抓取包裹1700万件，在国内多区域规模化部署，7×24小时常态化运行，用于包括纸箱、软包、异形件等在内的海量包裹搬运分拣。
+
+加速进化BOOSTER1开启预售。12月23日，加速进化BOOSTER1人形机器人开启预售。机身高95cm、重15kg，共23个自由度，定位家庭陪伴与日常互动的人形机器人，配备拟态表情屏、双目相机感知，拥有家庭成员专属记忆，支持陪伴式牵引跟随，可主动避障。
+
+KNR发布重载SuperHumanoid原型。12月23日，韩国KNRSystem公开SuperHumanoid重载人形全身原型，身高290cm、单臂负载300kg、双臂合计负载600kg，下肢最高支撑3吨载荷，面向造船、土木、核电拆除等重工场景，初期远程操控，后续规划融合物理<mark>AI</mark>自主能力。
+
+软银+大和房屋开展建筑机器人测试。12月22日，软银联合大和房屋工业启动人形机器人建筑施工联合测试，采用日本国产人形机器人，首项任务为地板支撑柱涂胶安装，依托仿真+真机采集作业数据训练<mark>AI</mark>模型，分阶段验证建筑场景落地可行性。
+
+川崎重工与鸿海设立<mark>AI</mark>机器人合资公司。12月22日，川崎重工与鸿海集团签署合作备忘录，在中国台湾设立<mark>AI</mark>机器人合资公司，鸿海创投+广宇科技合计持股51%、川崎持股49%。初期以川崎工业与人形机器人技术为基础聚焦标准半人形机器人，先切制造与医疗，后续延伸<mark>数据中心</mark>、半导体等场景。
+
+Mujin完成D轮扩展融资。12月22日，日本工业机器人企业Mujin完成D轮扩展融资合计1.68亿美元。股权投资方包括电装、Hulic、瑞穗资本等。这笔资金将用于加快MujinOS开发，推出更多智能机器人应用，包括过去难以自动化的任务，并在全球扩展面向制造和物流的整厂自动化。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">数据中心</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258128441415111" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258128441415122">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:06 · 👁 160</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【国泰海通计算机】智微智能28...</div>
+  <div class="topic-content">【国泰海通计算机】智微智能28.7亿元定增获深交所审核通过，<mark>算力</mark>租赁业务加速落地
+
+定增取得关键进展。12月23日晚，公司公告2026年度定增申请获深交所上市审核中心审核通过，后续尚需证监会同意注册。本次拟募资不超过28.7亿元，其中22亿元用于智算中心建设及运营，6.7亿元用于补流及偿还银行贷款。
+
+订单超额覆盖，设备采购已锁定。根据12月最新问询函回复，公司募投项目规划新增<mark>算力</mark>10,880P（FP16稠密），目前在手智算服务订单对应<mark>算力</mark>需求已超15,000P，覆盖率约138%，以5年期长协为主。同时，公司已与主要供应商签署采购合同并支付部分定金，可覆盖在手订单所需全部智算<mark>服务器</mark>。
+
+实际签约价格高于预期。公司已签署的智算训练服务平均单价达9,940元/P/月，高于募投测算的9,722元/P/月。按照公司测算，项目总投资33.21亿元，在100%<mark>算力</mark>利用率假设下，完整运营年度预计实现营收9.33亿元、净利润约2.10亿元，综合毛利率27.45%。
+
+我们认为，智微智能<mark>算力</mark>租赁业务上下游均已取得实质性进展，当前定增审核通过有望进一步缓解资金约束。随着公司由<mark>算力</mark>设备集成向自持<mark>算力</mark>运营延伸，收入结构及盈利能力有望持续改善。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">服务器</span><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258128441415122" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425845118182112">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:06 · 👁 158</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【浙商李超林成炜宏观团队】民主...</div>
+  <div class="topic-content">【浙商李超林成炜宏观团队】民主党接管国会后做什么？
+
+民主党掌控两院后准备做什么？
+
+主要是四类政策：美伊、关税、财政、<mark>AI</mark>监管。
+
+一、财政：民主党主张“增支减收”，特朗普认为医保福利“有得谈”。若五项法案快速通过，美国27年赤字率最多可抬高约1.1%。
+
+二、伊朗：拟通过军费限制迫使特朗普停止对伊军事行动，禁止未经国会授权动武，并限制美军海上封锁。
+
+三、关税：希望撤销特朗普第二任期加征的关税并约束总统关税权，是否包含中国仍不确定。
+
+四、<mark>AI</mark>：两党对“<mark>AI</mark>惠民”有共识，<mark>数据中心</mark>监管有合作基础；除审批、水电要求外，民主党还提出“词元”税、<mark>数据中心</mark>用电消费税等设想。
+
+风险提示：美伊冲突超预期升级，海外经济超预期下滑。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">数据中心</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425845118182112" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521851448448524">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:05 · 👁 153</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【财通策略徐近峰团队】科技交易...</div>
+  <div class="topic-content">【财通策略徐近峰团队】科技交易热度跟踪
+
+1、截至2026年12月23日，一级行业来看：绝对热度排序为计算机（54.9%）＞传媒（47.4%）＞电子（25.6%）＞通信（22.6%）；通信升幅最大（+2pcts），计算机降幅最大（-8pcts）。相对热度上，计算机近5个交易日价格、量能分位数分别变化+5pcts、+4pcts，热度改善以价格端贡献为主。电子近5个交易日价格、量能分位数分别变化-5pcts、-10pcts，降温主要来自量能端。
+
+2、二级行业来看：绝对热度TOP5为影视院线（64.9%）＞IT服务Ⅱ（55.8%）＞数字媒体（54.9%）＞电视广播Ⅱ（53.2%）＞计算机设备（51.2%）。日环比变化居前的行业为电子化学品Ⅱ（+20pcts）、通信服务（+7pcts）、光学光电子（+2pcts）。产业侧，12月23日，国家发展改革委官网公开两部门的服务业数据赋能通知，提出建设服务业高质量数据集，并依托<mark>人工智能</mark>应用中试基地推进智慧物流和医疗数据协同。物流、医疗等场景从数据归集走向跨系统应用，有望带动行业数据集成和应用软件部署需求。
+
+3、科创半导体材料设备指数当前交易热度为42.2%，较上一交易日下降4.2个百分点；价格分位数下降4.2个百分点，量能分位数下降4.1个百分点，热度回落由价格端和量能端共同驱动。当前热度距年内高点84.5%（2026年6月12日）低42.3个百分点。万得具身智能指数当前交易热度为53.6%，较上一交易日下降10.3个百分点；价格分位数下降9.7个百分点，量能分位数下降10.8个百分点，热度回落主要由量能端驱动。当前热度距年内高点85.2%（2026年1月16日）低31.6个百分点。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521851448448524" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521851448444824">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:05 · 👁 153</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【东方通信-半导体】1223周...</div>
+  <div class="topic-content">【东方通信-半导体】1223周观点：<mark>AI</mark>通缩到生产力税，2027年<mark>AI</mark>产业链主企业将迎来转移。
+
+最近<mark>OpenAI</mark>推出的GPTAda和Voyager计划，我们认为这对于<mark>AI</mark>产业未来的商业模式及价值分配具有重要意义。
+
+1、<mark>AI</mark>通缩的背后是<mark>AI</mark>能力的提升速度远超下游需求的释放速度。
+
+我们此前提出，<mark>AI</mark>通缩的速度可能远超市场预期。随着算法、推理效率及硬件性能快速提升，单位智能的生产成本持续下降，但企业组织架构、业务流程及商业模式的调整相对滞后，新增需求短期内可能无法充分消化生产效率的提升，导致杰文斯效应阶段性弱化，这是短期无法证伪的事实。
+
+2、Voyager的出现，打开了<mark>大模型</mark>公司解决通缩问题的思路。
+
+<mark>AI</mark>通缩背景下，市场担心Token价格持续下降、模型能力商品化，<mark>大模型</mark>公司最终沦为管道。然而Voyager方案告诉我们头部模型厂商完全可以通过定向开放最先进的<mark>AI</mark>能力，帮助部分企业获取超额利润，重塑行业竞争格局。模型厂商则可以通过收入分成等方式分享这一红利，即收取“生产力税”。<mark>OpenAI</mark>总裁GregBrockman也已透露，未来合作模式可能包括收入分成及里程碑付款等。
+
+当然以上模式成立的前提：1）前沿模型持续领先；2）没有反垄断监管；3）头部模型达成默契，避免价格战。
+
+3、<mark>GPT</mark>-Ada突破芯片设计，本次模型发布最被低估的变化
+
+当今世界上还有比芯片设计的技术及数据壁垒更高的行业吗？最新发布的<mark>GPT</mark>-Ada已经能根据书面规格要求，自主完成64位乱序执行RISC-V处理器核心设计了。行业数据的壁垒在哪里，行业沉淀的Know-how壁垒还存在吗？按照目前模型推理、仿真及自主探索能力的提升速度，也许未来所有依靠历史数据积累的行业Know-how都有可能被模型自主推导出来。对于传统企业而言，放弃对数据安全的执念，拥抱前沿模型可能才是未来继续活下去的选择。
+
+4、展望2027年，<mark>AI</mark>产业链将迎来链主企业的转移。
+
+随着头部模型公司向上定义芯片，向下参与终端用户的价值分配，我们认为，2027年有望成为<mark>AI</mark>产业链主导权由<mark>英伟达</mark>、<mark>谷歌</mark>、AWS等<mark>算力</mark>平台向<mark>OpenAI</mark>、<mark>Anthropic</mark>等前沿模型厂商加速转移的一年。我们中期维度看好<mark>AI</mark>能设计出来，但自己造不出来，比如机器人、端侧设备、科学仪器等硬件企业。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">大模型</span><span class="kw-tag">英伟达</span><span class="kw-tag">GPT</span><span class="kw-tag">算力</span><span class="kw-tag">谷歌</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521851448444824" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548158221225518">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:04 · 👁 154</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华泰机械】从仿真到真机，Ag...</div>
+  <div class="topic-content">【华泰机械】从仿真到真机，<mark>Agent</mark>助力机器人RSI 1223
+
+[庆祝]结论：Agentic Robotics时代已来，<mark>大模型</mark>思路与能力外溢至机器人领域，Harness+仿真+真机让机器人开始RSI，明年我们有望看到刚性物品的灵巧操作被解决，场景应用层出不穷。
+
+今日，宇树公众号发布汽配产线应用， G1-D 双臂轮式人形机器人在汽配工厂内，承担汽车零部件生产中的多任务多个工件上料与下料作业，包括从料台取件、向机台送料，柔性片材提起，开口的壳体夹持等环节。
+
+[庆祝]实现路径：
+仿真RSI提前练习：以少量真机数据为起点，改变仿真中工件的位置、朝向和机械臂的姿态。模型持续优化动作。
+真机RSI：任务失败后，云端<mark>Agent</mark>从当前状态接手，再次调整并完成任务。后续将异常样本和纠正轨迹用于模型训练，再进行仿真验证以及真机复测。
+仿真让机器人练习不同工况下的抓取，真机为下一轮训练提供新的异常样本和纠正轨迹，形成持续迭代的数据闭环。
+
+[烟花]近期在我们路演中反复强调，机器人模型的发展斜率进一步上扬，明年我们看到的机器人大脑的进展=机器人Harness进步*基模的进步，并且刚性物品的灵巧操作有望明年就被解决。本体公司估值反应的是全球大脑的发展，明年硬件将会限制大脑的部署，&lt;e type=&quot;hashtag&quot; hid=&quot;28488415211421&quot; title=&quot;%23%E7%BB%A7%E7%BB%AD%E9%87%8D%E8%A7%86%E6%9C%AC%E4%BD%93%E4%BB%A5%E5%8F%8A%E7%A1%AC%E4%BB%B6%E7%93%B6%E9%A2%88%E7%8E%AF%E8%8A%82%E3%80%82%23&quot; /&gt; 
+
+杨云逍/王自/朱昕怡</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Agent</span><span class="kw-tag">大模型</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548158221225518" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258128441442811">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:04 · 👁 153</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【东吴计算机】<mark>燧原</mark>科技四代卡涨...</div>
+  <div class="topic-content">【东吴计算机】<mark>燧原</mark>科技四代卡涨价，国产<mark>算力</mark>需求旺盛
+
+<mark>燧原</mark>科技宣布&lt;e type=&quot;hashtag&quot; hid=&quot;88488415211422&quot; title=&quot;%23%E5%85%AC%E5%8F%B8%E5%9B%9B%E4%BB%A3%E5%8D%A1%23&quot; /&gt;  元骋460X、元骋ESM460产品分别涨价至20万，165万（采购数量&gt;500卡价格）。价格将于2027年1月1日起调整。
+
+#涨价幅度在100%，针对非互联网客户。后续互联网客户亦会涨价。
+
+涨价原因为：1)需求较大，供给难以满足。2）供应链成本上升。
+
+随着模型加速迭代和中美制裁加剧，国产卡供需缺口持续扩大。持续推荐<mark>腾讯</mark>系<mark>算力</mark>&lt;e type=&quot;hashtag&quot; hid=&quot;51411482588454&quot; title=&quot;%23%E7%87%A7%E5%8E%9F%E7%A7%91%E6%8A%80%EF%BC%81%23&quot; /&gt; 
+
+风险提示：技术发展不及预期。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">算力</span><span class="kw-tag">腾讯</span><span class="kw-tag">燧原</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258128441442811" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548158221225888">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:04 · 👁 153</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【国盛计算机】
+
+🔥端侧<mark>AI</mark>：...</div>
+  <div class="topic-content">【国盛计算机】
+
+🔥端侧<mark>AI</mark>：
+1️⃣&lt;e type=&quot;hashtag&quot; hid=&quot;15155182488142&quot; title=&quot;%23%E9%9D%A2%E5%A3%81%E6%99%BA%E8%83%BD%EF%BC%9A%23&quot; /&gt;  发布原生全双工全模态<mark>智能体</mark>MiniCPM-o 5.5，依托 OmniAgent-Flow 架构，将连续视听输入、语音输出、深入思考与工具调用原生对齐到同一条时间线上。（来源：面壁智能公众号）
+2️⃣&lt;e type=&quot;hashtag&quot; hid=&quot;48288214511258&quot; title=&quot;%23%E7%9C%B8%E6%B7%B1%E6%99%BA%E8%83%BD%EF%BC%9A%23&quot; /&gt;   发布具身模型MotionBrain 1.0，在9项实时仿真中云端Token消耗降99.1%、<mark>大模型</mark>实时控制响应时间提升286倍。（来源：眸深智能公众号）
+
+🔥<mark>AI应用</mark>：
+1️⃣&lt;e type=&quot;hashtag&quot; hid=&quot;51588285481554&quot; title=&quot;%23OpenAI%EF%BC%9A%23&quot; /&gt;  升级<mark>ChatGPT</mark>金融服务版，接入<mark>GPT</mark>-6.3 Astra，新增一致预期与非上市公司数据。（来源：<mark>OpenAI</mark>官网）
+
+🔥脑机接口：
+1️⃣Neuralink的视觉脑机接口产品Blindsight已准备好进行首次人体植入，正在等待FDA的批准。（来源：马斯克推特）
+
+联系人：孙行臻/徐瀚/李纯瑶/王心悦/夏宇扬</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">ChatGPT</span><span class="kw-tag">OpenAI</span><span class="kw-tag">AI应用</span><span class="kw-tag">大模型</span><span class="kw-tag">智能体</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548158221225888" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258128441422412">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:01 · 👁 178</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【申万汽车】继峰股份重点更新：...</div>
+  <div class="topic-content">【申万汽车】继峰股份重点更新：宇树、灵心巧手物理<mark>ai</mark>工业场景落地伙伴，产线替人已跑通，有显著预期差！
+
+今天宇树发布公众号，汽配产线多工种落地实践，经我们证实，正是在继峰的生产线完成实践。同时，继峰前期也与灵心巧手合资成立继巧智能（继峰控股）。我们再次强调，继峰是定位于物理<mark>ai</mark>垂类场景落地的重要玩家，当前极强预期差+高安全边际+免费期权！
+
+现场实测非常流畅，100%成功率：①面套压印、花样机缝纫2个场景，稳定运行3周、成功率100%！！ 控制精度0.5毫米，控制频率1000赫兹。卡条缝纫场景预计3-6个月落地。②预计27年有望开始获得外部订单，同步突破缝纫工序（目前仅3道，缝纫行业共160多道），并拓展发泡、装配等场景。
+
+经济性优势，是放量的核心：国内缝纫工人年成本10-12w，机器人按22.5w、3年折旧年成本约7.5w；当前效率下已可打平！ 未来随成本下降（目标10w内）和效率提升将具备显著优势。
+
+卡位全球万亿空间：2027年计划内部部署962台机器人，Q2在国内、Q3在格拉默工厂、合肥工厂部署，并建成首个预缝纫车间（配备约30台机器人）。公司测算2030年集团内部潜在市场空间约19亿元，全球缝纫领域超万亿元。
+
+投资分析意见：继巧机器人的核心优势在于自用需求托底+稀缺柔性真机数据，天然具备场景、数据、商业化闭环。随着内部规模化部署及跨行业拓展，机器人有望由主业降本工具成长为独立第二增长曲线。我们认为公司主业市值在150亿左右（明年10-11亿*15倍），机器人、检测设备期权白送，建议积极关注！
+
+前期调研详情和观点欢迎私信~
+
+☎联系人：戴文杰、朱傅哲15061801016、孙晓慧</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258128441422412" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258128441422422">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:01 · 👁 175</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">智微智能：定增申请获深交所审核...</div>
+  <div class="topic-content">智微智能：定增申请获深交所审核通过，天津智算集群进入实施阶段【天风计算机团队】
+
+1、定增过会，发行完成后资本结构有望改善。公司12月23日收到深交所上市审核中心意见告知函，本次向特定对象发行股票申请已获审核通过，后续尚需取得证监会注册批复。方案募资总额不超过28.70亿元，其中22.0亿元投向智算中心建设及运营项目，6.7亿元用于补充流动资金及偿还银行贷款。按12月23日收盘价55.30元静态测算，足额发行对应约5,190万股、摊薄约13.7%。我们认为，6.7亿元用于偿还贷款将部分替换现有28.73亿元借款、降低利息支出，最近一期72.70%的资产负债率将回落。
+
+2、10,880P项目需求覆盖较充分，单位经济性可测算。项目总投资33.21亿元、设备投资28.58亿元（其中智算<mark>服务器</mark>28.02亿元），建设期一年，T+1上半年完成安装调试上架、下半年起运营。公司测算T+2起年收入9.33亿元、综合毛利率27.45%、新增净利润2.10亿元；对应单P投资约30.5万元、单P年收入约8.6万元，5年合同期累计约43万元/P，投入产出关系可量化验证。折旧按5年、零残值计提，T+2起年折旧5.72亿元已全额计入测算成本，投产后各年度均实现正收益，测算口径相对审慎。需求端已与互联网、<mark>大模型</mark>客户签署<mark>算力</mark>服务协议，对应需求覆盖率超100%，新增产能消纳的确定性高于同类项目。
+
+3、实施主体变更带来利润归属改善，稳态EPS增厚约两成。2026年前三季度营收48.53亿元（同比+63.25%）、归母净利润6.77亿元（同比+417.25%），Q3单季归母净利润同比+888.05%，经营拐点已在报表确认。此前<mark>算力</mark>业务由控股子公司腾云智算承载，净利润11.04亿元中少数股东损益4.27亿元、占比39%；本次募投实施主体调整为上市公司本部，2.10亿元新增净利自T+2起100%计入归母，归母口径的利润弹性是本次方案最实质的边际变化。
+
+欢迎交流！
+天风计算机 缪欣君/丁子惠</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">大模型</span><span class="kw-tag">服务器</span><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258128441422422" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258128441422481">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-24 00:01 · 👁 172</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">据报道，\(<mark>NVDA</mark> 与\)S...</div>
+  <div class="topic-content">据报道，\(<mark>NVDA</mark> 与\)SPCX 正接近达成一笔价值 2500 亿美元的芯片交易。
+🔭 把镜头拉远，看真正的逻辑主线：
+11 月 25 日：FCC 批准 SpaceX 的 Starmind 星座（最多“100 万”颗轨道<mark>数据中心</mark>卫星）
+12 月 1 日：发布“Kyber Galaxy”——72 颗 <mark>Rubin</mark> <mark>GPU</mark> + 36 颗 <mark>Vera</mark> CPU，体积压缩至“三分之一”，在近地轨道（LEO）100% 太阳能供电 + 辐射散热
+长期测算：潜在芯片需求最高达“4 万亿”美元，目标为每年 100 吉瓦
+首次发射目标定在“2027 年第四季度”，真正形成规模在“2028 年”。
+🚀 当所有人都在为出口管制的头条新闻恐慌时，$<mark>NVDA</mark> 正把 <mark>AI</mark> 工厂直接搬出地球。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Rubin</span><span class="kw-tag">数据中心</span><span class="kw-tag">NVDA</span><span class="kw-tag">Vera</span><span class="kw-tag">GPU</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258128441422481" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258128442881241">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-23 23:17 · 👁 374</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">📋 过去 12 小时市场讨论
+...</div>
+  <div class="topic-content">📋 过去 12 小时市场讨论
+
+一、🔧 芯片出口相关法案与稀土议题 | 影响最大
+🎯 要点：​ 引发最高层级讨论与最丰富表达，意见达 347 条。认为可能引发大范围贸易摩擦、波及农业，并主张把保护范围限定在 <mark>Blackwell</mark> 及后续顶级芯片。市场对半导体板块的担忧有所升温，<mark>台积电</mark>美股盘前下跌约 2.2%、台股今日收涨约 3.7%。
+稀土方面，有观点认为相关立法方面可能对稀土出口采取类似&quot;长臂管辖&quot;的做法，MP Materials 的走势反映部分市场参与者持有这一预期。
+🎭 一种看法：​ 这更接近谈判中的施压手段，实际落地概率不高，半导体板块的整体回撤可能有限。
+👀 另一种看法：​ 关键在于执行层面而非条文文本。若美方继续细化规则、并在不同地区区别对待，短期对美股芯片链影响较小、对出口管控影响有限；但 Llynas、MP 的体量难以填补缺口，短期主动权在供给端，长期则不利。
+也有参议员认为，即便法案被否决或推迟，新一届国会在开局后仍可能提出更严格、更充分的支持方案，稀土方向会持续受关注。
+⚙️ 关于稀土加工自主化的进展，讨论中暂无明确答案。
+💬 对<mark>台积电</mark>的信念分歧：​ 一方认为<mark>台积电</mark>对大陆销售占比较小、影响有限；另一方认为模拟芯片、<mark>AMD</mark>、高通才是主要终端来源，其中大量为 CPU 或成熟制程，受约束的终端依赖、<mark>苹果</mark>等大客户被限制的可能性不大，因此不认可&quot;贸易摩擦传导&quot;的逻辑；另一方则认为这更多是市场对地缘风险溢价的上升定价。
+📑 法案细节：​ 有观点指出，相比最初版本，法案中涉及光刻机及相关设备维修、DUV 条款的删改，更值得关注。
+二、🤖 <mark>Anthropic</mark>（ANT）新模型发布及观点
+✨ 要点：​ <mark>Anthropic</mark> 发布 Opus 5.6 与 Sonnet 5.6，据 Jefferies 提升在多项榜单上居首，价格不变而效率大幅跃升，ANT 盘前涨约 2.1%。
+Opus 5.6 在 Artificial Analysis 的 GDPval 榜列为 33.7%、SemiAnalysis 智能指数 65（<mark>GPT</mark>-6.3 Astra 为 61）；高强度模式下得分 59，每任务 1.44 美元；低强度模式下得分约 59、成本 12.22 美元。Sonnet 5.6 的能力约相当于 Opus 5.5，定价为 2/10 美元/百万 Token，兼顾标价不变。
+💭 有 Jefferies 认为认知工作类基准略有回退，属于在编码效率与混合回答方面的有意取舍；有选择降低长期发布与翻篇使用频率，意在 1 月企业需求旺季前利用客户支出。据招股书披露，截至 1 月 2 日的两周内新增年经常性收入超过 100 亿美元，公司 10 月新增年经常性收入超过 100 亿美元，被评价为从强势位置出发。
+📅 模型 8 月至 12 月 3 日完成训练，综合能力提升有限，但机器等学习研究与内编编排能力明显增强，触发了 14 天等待期；公司计划 1 月启动下一代前缀模型的预训练。
+💡 分析师认为：并行<mark>算力</mark>倍增可支撑长期成本优势与利润率，开源模型性能的可担忧被夸大。
+🔓 公开模型今后可能会引发社区不满；相关研究以保护商业机密，但会削弱 <mark>LLM</mark> 社区贡献。
+⚠️ 外部评估机构 METR​ 发布了在公司内部以类员工的方式工作两个多月的第一份报告，关注 <mark>AI</mark> 能否绕过内部管控及多模型对齐情况。
+❓ 另有研究机构发文称，又一个&quot;对 <mark>Anthropic</mark> 构成实质问题&quot;的具体内容未展开。
+💱 交易代码为何是 ANT​ 而非 ANTH，属于聊资，与交易无关。
+三、🚀 <mark>英伟达</mark>与 SpaceX 的巨额订单
+💰 要点：​ 据报道，SpaceX 在 2027 年计划采购价值 2500 亿美元的<mark>英伟达</mark>芯片，约占<mark>英伟达</mark>预期 7000 亿美元销售额的 36%。
+这对<mark>英伟达</mark>的需求形成明显支撑，同时也意味着客户集中度偏高。
+四、📦 存储：韩媒供货协议延长
+📜 要点：​ 据韩国媒体报道，韩亚与 SK <mark>海力士</mark>在芯片科技公司的存储长期供货协议已延长 5 年。大客户长期供货紧张可能延续至 2033 年，与&quot;2028 年短缺结束&quot;的说法相反。
+这对<mark>美光</mark>、SK <mark>海力士</mark>的中长期景气偏正面，盘前表现基本持平；<mark>美光</mark>约 -0.6%。
+五、🏭 行业观点与背景信息
+🏗️ <mark>谷歌</mark>前沿模型发布间隔从 200 天缩短至 28 天，内含两个阶段：预训练、后训练与强化学习团队整合更紧密，内部有 10 万名工程师日常测试。美国仅约 6%​ 的家庭 <mark>AI</mark> 订阅付费，尽管全球用户超 10 亿：&quot;强势模型对消费者的吸引力仍存疑&quot;。
+🔗 <mark>Gemini</mark> 与 Gmail、日历等的集成可被对手通过公开 API 或 <mark>MCP</mark> 复制；<mark>谷歌</mark>的优势在于非用户可登录信任数据；预计越来越多企业会限制第三方<mark>智能体</mark>访问数据。
+⚖️ 通用模型超越行业专用模型的必要性下降，但垂直应用仍有空间。
+有人补充了一段相关讨论汇总作为背景：
+🤖 机器人方面，有播客总结了 Figure <mark>AI</mark>​ 联合创始人及初创的播客摘要，以&quot;有用的机器人还有多远&quot;为核心，并提到新模型大幅提升了内容制作效率。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">Blackwell</span><span class="kw-tag">Gemini</span><span class="kw-tag">智能体</span><span class="kw-tag">英伟达</span><span class="kw-tag">海力士</span><span class="kw-tag">台积电</span><span class="kw-tag">LLM</span><span class="kw-tag">GPT</span><span class="kw-tag">MCP</span><span class="kw-tag">AMD</span><span class="kw-tag">算力</span><span class="kw-tag">谷歌</span><span class="kw-tag">苹果</span><span class="kw-tag">美光</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258128442881241" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548158258218588">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 12-23 20:40 · 👁 899</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">20261223今日段子汇总
+...</div>
+  <div class="topic-content">20261223今日段子汇总
+
+1、九阳股份：国内小家电行业领导品牌、豆浆机龙头；公司持有深思考7.92%股权，其深耕类脑<mark>人工智能</mark>与<mark>多模态</mark>语义理解技术；公司通过全资子公司参股享刻智能，以财务性投资方式布局机器人相关领域，相关业务尚处于早期阶段
+
+2、东方海洋：公司主要从事海水苗种繁育、养殖，水产品加工等，水产品加工主要包括调理食品系列、冷冻鱼片系列、海参系列加工产品等
+
+3、蒙娜丽莎：行业陶瓷大板、岩板龙头；公司及子公司近日收到国家知识产权局和美国专利及商标局颁发的3项《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D&quot; title=&quot;%E6%9F%A5%E6%89%BE%E5%9B%BE%E4%B9%A6&quot; /&gt;发明专利证书》，专利名称分别为具有防伪视觉效果的陶瓷板及其制备方法、一种具有颜色玉石效果的陶瓷岩板及其制备方法和一种具有鎏金溢彩黑金脉纹的瓷质仿古砖及其制备方法。
+
+4、广东鸿图：公司依托轻量化铝、镁合金精密成形技术优势，面向机器人关节模组壳体、外壳等精密结构件，持续为客户提供同步工程和产品制造服务
+
+5、安记食品：公司位于福建泉州市，系复合调味品小龙头，主要产品包括复合调味粉、天然提取物调味料、香辛料、酱类、风味清汤等
+
+6、英洛华：1、公司专业生产烧结、粘结钕铁硼永磁材料及磁性组件，现有横店和赣州两个钕铁硼生产基地；2、公司钕铁硼磁性材料以及电机产品可应用于工业机器人等领域；公司具备行星减速器的量产能力，目前有小批量应用于工业机器人领域
+
+7、<mark>三星</mark>新材：公司生物医疗低温存储设备可用于药品、试剂、疫苗、血液制品等生物医疗产品的低温存储
+
+8、东鹏控股：公司主要从事瓷砖和洁具
+
+9、银河电子：1、公司军工业务主要包括技术保障装备、智能供配电系统、综合电子信息系统、综合环境控制系统和保障类电源等，上述各分系统主要用于坦克、装甲车、自行火炮、指挥车、通信车、侦察车、技术保障、后勤等各型军用特种车辆；2、公司通过参股格思航天布局卫星用户终端业务，其关联公司银河航天是我国领先的卫星互联网解决方案提供商和卫星制造商，已建成中国首个低轨宽带通信试验星座小蜘蛛网，完成多项低轨宽带卫星互联网通信验证
+
+10、同庆楼：安徽省中华老字号餐饮品牌，主要从事大众聚餐和宴会服务
+
+11、恒宝股份：1、首批参与中国人民银行数字货币研究所数字人民币试点工作的金融科技公司之一；2、公司重点攻关量子加密在金融场景的抗量子计算破译能力，为移动支付、跨境结算提供 三位一体 安全解决方案，量子加密模组获东南亚多国央行订单
+
+12、中创环保：公司<mark>算力</mark>业务聚焦<mark>算力</mark>租赁及<mark>服务器</mark>销售，已与江苏移动、金山云等签署协议
+
+13、劲嘉股份：1、国内烟标行业龙头之一，主营烟标印刷业务定位高端，中烟公司为公司烟标制品的唯一客户端；2、子公司东莞群赞致力于电子烟小烟、HNB电子烟具和CBD电子烟具的研发和生产，目前主要为Pod Stick、Ammo、悦刻等电子烟品牌商提供ODM服务
+
+14、东方嘉盛：1、公司与国际头部芯片光刻机厂商合作，共同在深圳建设寄售维修保税仓库，为华南片区集成电路制造企业提供全天候快速响应的光刻机寄售维修服务；2、公司是国内领先的一体化供应链服务商；为客户提供包括原材料、零部件及产成品采购、订单及合同管理、进出口代理等在内的一体化供应链管理服务
+
+15、一彬科技：公司通过参股共青城民生创新智能投资合伙企业（有限合伙）间接投资法奥意威（苏州）机器人系统有限公司，持股比例为1.28%
+
+16、证通电子：1、公司积极推动从IDC运营商到AIDC+<mark>算力</mark>运营商升级，对现有<mark>数据中心</mark>通用<mark>算力</mark>机房进行<mark>液冷</mark>改造，深圳证通<mark>云计算</mark>、东莞宏达通信已实现盈利；2、公司与<mark>华为</mark>签署OpenHarmony生态使能合作协议，率先基于开源鸿蒙推进金融场景化建设并落地新疆银行等场景，IDC云服务及智慧城市领域亦广泛合作，<mark>算力</mark>业务依据客户订单进行扩容，现阶段全力推进机柜订单落地；3、国内最早研发金融电子设备的高新技术企业之一；公司已围绕数字货币加密算法、数字钱包设备及其应用、数字货币支付模组及支付设备、数字货币收单设备等关键领域开
+
+17、百洋股份：公司为全球加工规模最大、国内领先的罗非鱼食品综合提供商
+
+18、嘉美包装：公司控股股东已变更为逐越鸿智，实际控制人变更为俞浩先生，逐越鸿智由追觅科技创始人俞浩控制；12月22日，京东集团股份有限公司发布关于助力追觅科技(苏州)有限公司纾困发展的声明
+
+19、顺控发展：公司拥有供水服务全产业链，包括取水、制水、输水到终端，并拥有顺德区供水特许经营权，供水特许经营区域范围为佛山市顺德区辖区内所有镇街，现投资运营自来水厂8间，设计日供水能力160.8万立方米，服务人口超320万
+
+20、迪生力：公司拟斥资9800万元收购全芯半导体30%股权，标的公司专注于半导体闪存产品的研发、设计及销售，拥有DDR5 SO-DIMM内存条等多种存储产品
+
+21、长江材料：公司生产的3D打印砂应用于3D打印砂型铸造，采购公司3D打印砂的客户中有航天领域的供应商
+
+22、好当家：公司为海参养殖龙头，拥有国内面积最大、投资最多、产量最高的海参产业基地
+
+23、西陇科学：公司拥有光刻胶配套试剂产品，和<mark>英特尔</mark>产品（成都）有限公司，美维控股，兴森电子，信利半导体，超声电子、韩国东进世美肯公司等建立业务合作关系
+
+24、合富中国：公司为唯一一家海峡两岸市场双上市的医疗企业，其母公司合富医疗控股在台湾上市，公司实际控制人为台湾企业家王琼芝，在两岸医疗流通领域有深度合作
+
+25、华亚智能：公司具备为光刻机提供精密金属结构件的加工技术能力，已向客户少量供应应用于光刻机设备的精密金属结构件产品
+
+26、爱丽家居：公司拟收购欧康诺不低于77.08%股权，欧康诺专注于存储测试设备及测试服务领域
+
+27、南卫股份：公司主要从事透皮产品、医用胶布胶带及绷带、急救包、运动保护用品等
+
+28、德豪润达：公司主营以智能咖啡机为主的厨房小家电业务，拥有自有品牌北美电器（ACA）
+
+29、东信和平：1、数字身份安全产品解决方案提供商和服务商；公司主营智能卡与数字身份安全产品，重点研究后量子密码迁移技术，量子安全SIM卡已实现批量供货；2、公司适配北斗/天通的eSIM模组，支持终端直连卫星
+
+30、扬州金泉：公司主要产品为帐篷、睡袋、户外服装、背包等户外用品，境外收入占比超98%
+
+31、绿控传动：公司主营新能源商用车电驱动系统，向客户提供驱动电机、自动变速器、电机控制器等核心零部件及技术开发服务，是新能源汽车驱动力来源的核心关键零部件供应商，属于新能源车零部件产业链的核心环节
+
+#市场段子 #文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span><span class="kw-tag">数据中心</span><span class="kw-tag">多模态</span><span class="kw-tag">英特尔</span><span class="kw-tag">服务器</span><span class="kw-tag">云计算</span><span class="kw-tag">算力</span><span class="kw-tag">华为</span><span class="kw-tag">三星</span><span class="kw-tag">液冷</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548158258218588" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div>
+</div>
+
+</body>
+</html>
