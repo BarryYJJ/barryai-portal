@@ -1112,17 +1112,22 @@ const posName=(i,btn)=>MODES[S.mode].pos[(i-(btn??S.button)+S.mode)%S.mode];
 const handNo=()=>S.online?S.personalHand:S.hand;
 const nameOf=i=>i===0?'你':S.P[i].name;
 function save(){if(S&&S.online) return;try{localStorage.setItem('holdem-v2',JSON.stringify(S.base));}catch(e){}}
-function snapBase(){S.base={mode:S.mode,stacks:S.P.map(p=>p.stack),hand:S.hand,button:S.button,coach:S.coach,bought:S.bought,sess:S.sess};}
+function snapBase(){S.base={mode:S.mode,stacks:S.P.map(p=>p.stack),boughts:S.P.map((p,i)=>boughtOf(i)),hand:S.hand,button:S.button,coach:S.coach,bought:S.bought,sess:S.sess};}
+// cumulative buy-in of seat i (seat 0 is tracked in S.bought; older saves and views without it fall back to one BUYIN)
+const boughtOf=i=>{const b=i===0?S.bought:S.P[i].bought;return b>0?b:BUYIN;};
+// net result of seat i vs everything it has bought in; same formula for every seat
+const netOf=i=>S.P[i].stack-boughtOf(i);
+const netPct=(d,base)=>base>0?(d/base*100):0;
 const newSess=()=>({t:Date.now(),hands:0,g:{},m:{}});
 // styles are dealt out at random every time the page loads or the table changes, so a name never tells you how someone plays
-function makePlayers(mode,stacks){
+function makePlayers(mode,stacks,boughts){
   const styles=shuffle(Object.keys(STYLE).slice());
-  return [{name:'你',style:null,stack:stacks?.[0]??BUYIN,st:{}},...BOTS[mode].map((b,i)=>({name:b.name,style:styles[i%styles.length],stack:stacks?.[i+1]??BUYIN,st:{hands:0,vpip:0,pfr:0}}))];
+  return [{name:'你',style:null,stack:stacks?.[0]??BUYIN,bought:boughts?.[0]>0?boughts[0]:BUYIN,st:{}},...BOTS[mode].map((b,i)=>({name:b.name,style:styles[i%styles.length],stack:stacks?.[i+1]??BUYIN,bought:boughts?.[i+1]>0?boughts[i+1]:BUYIN,st:{hands:0,vpip:0,pfr:0}}))];
 }
 function start(data){
   let saved=null;try{saved=JSON.parse(localStorage.getItem('holdem-v2')||'null');}catch(e){}
   const base=(data&&data.mode)?data:(saved&&saved.mode)?saved:{mode:6,hand:0,button:0,coach:true,bought:BUYIN};
-  S={mode:base.mode,P:makePlayers(base.mode,base.stacks),hand:base.hand||0,button:base.button??0,coach:base.coach!==false,
+  S={mode:base.mode,P:makePlayers(base.mode,base.stacks,base.boughts),hand:base.hand||0,button:base.button??0,coach:base.coach!==false,
      bought:base.bought||BUYIN,h:null,base:null,hist:[],sess:base.sess||newSess()};
   try{S.hist=JSON.parse(localStorage.getItem('hu-holdem-hist-v1')||'[]')||[];}catch(e){S.hist=[];}
   try{S.prof=JSON.parse(localStorage.getItem('hu-holdem-prof-v1')||'null')||{};}catch(e){S.prof={};}
@@ -1159,7 +1164,7 @@ function newHand(){
   if(S.h&&S.h.over) S.prev={path:pathHTML(),ds:(S.h.decisions||[]).map((d,i)=>decisionCard(d,true,i)).join('')};
   snapBase();save();
   if(S.P[0].stack<=0){S.h=null;render();return;}
-  for(let i=1;i<N();i++) if(S.P[i].stack<=0){S.P[i].stack=BUYIN;S.P[i].rebuy=true;}
+  for(let i=1;i<N();i++) if(S.P[i].stack<=0){S.P[i].stack=BUYIN;S.P[i].bought=boughtOf(i)+BUYIN;S.P[i].rebuy=true;}
   S.hand++;S.button=(S.button+1)%N();
   const n=N(),d=shuffle([...Array(52).keys()]),btn=S.button;
   const sbI=n===2?btn:(btn+1)%n,bbI=n===2?(btn+1)%n:(btn+2)%n;
@@ -1290,7 +1295,7 @@ function learnFromHand(h){
 }
 function finish(){
   const h=S.h;h.over=true;S.sess.hands++;learnFromHand(h);
-  (S.sess.sp=S.sess.sp||[]).push(S.P.map(p=>p.stack));if(S.sess.sp.length>40) S.sess.sp.shift();
+  (S.sess.pl=S.sess.pl||[]).push(S.P.map((p,i)=>netOf(i)));if(S.sess.pl.length>40) S.sess.pl.shift();
   snapBase();save();
   for(let i=1;i<N();i++){
     const st=S.P[i].st,pre=h.line[i].filter(a=>a.st===0);st.hands++;
@@ -1695,8 +1700,8 @@ function render(){
   queueAnim(syncCards);
 }
 function tickerHTML(){
-  const h=S.h,q=(d,base)=>{const pc=(d/base*100).toFixed(2);return d>0?`<span class="up">▲+${d} +${pc}%</span>`:d<0?`<span class="dn">▼${d} ${pc}%</span>`:`<span>— 0.00%</span>`;};
-  const rows=[];for(let i=0;i<N();i++){const base=i===0?S.bought:BUYIN,d=S.P[i].stack-base;rows.push(`${nameOf(i)} <b>${S.P[i].stack}</b> ${q(d,base)}`);}
+  const h=S.h,q=(d,base)=>{const pc=netPct(d,base).toFixed(2);return d>0?`<span class="up">▲+${d} +${pc}%</span>`:d<0?`<span class="dn">▼${d} ${pc}%</span>`:`<span>— 0.00%</span>`;};
+  const rows=[];for(let i=0;i<N();i++){const base=boughtOf(i),d=S.P[i].stack-base;rows.push(`${nameOf(i)} <b>${S.P[i].stack}</b> ${q(d,base)}`);}
   return `<b>牌桌行情</b>　第 ${handNo()} 手　｜　底池 <b>${h?h.pot:0}</b>　｜　${rows.join('　｜　')}　｜　盲注 10/20`;
 }
 function badgeHTML(i,think){
@@ -1755,14 +1760,14 @@ function sparkSVG(pts,col){
 }
 function renderBB(){
   if(THEME!=='terminal2') return;
-  const h=S.h,n=N(),sp=(S.sess&&S.sess.sp)||[];
+  const h=S.h,n=N(),sp=(S.sess&&S.sess.pl)||[];
   const st=!h?'IDLE':h.over?'DONE':STREET[h.street].toUpperCase();
   setHTML('#bbbar',`<span class="go">HOLD &lt;GO&gt;</span><span>NLHE 10/20</span><span>#${handNo()}</span><span class="o">${st}</span><span class="o">POT ${h?potTotal():0}</span><span class="live">LIVE</span>`);
   let rows='';
   for(let i=0;i<n;i++){
-    const stk=S.P[i].stack,base=i===0?S.bought:BUYIN,d=stk-base,cls=d>0?'up':d<0?'dn':'';
-    const pts=sp.map(r=>r.length===n?r[i]:null).filter(v=>v!=null).slice(-24).concat([stk]);
-    rows+=`<tr class="${i===0?'mine':''}${h&&!h.over&&!h.runningOut&&h.toAct===i?' cur':''}${h&&h.folded[i]?' fd':''}"><td>${nameOf(i)}<small>${posName(i)}</small>${sparkSVG(pts,d>0?'#ff3b3b':d<0?'#3ddc84':'#ff9e1b')}</td><td>${stk}</td><td class="${cls}">${d>0?'+':''}${(d/base*100).toFixed(2)}</td></tr>`;
+    const stk=S.P[i].stack,base=boughtOf(i),d=stk-base,cls=d>0?'up':d<0?'dn':'';
+    const pts=sp.map(r=>r.length===n?r[i]:null).filter(v=>v!=null).slice(-24).concat([d]);
+    rows+=`<tr class="${i===0?'mine':''}${h&&!h.over&&!h.runningOut&&h.toAct===i?' cur':''}${h&&h.folded[i]?' fd':''}"><td>${nameOf(i)}<small>${posName(i)}</small>${sparkSVG(pts,d>0?'#ff3b3b':d<0?'#3ddc84':'#ff9e1b')}</td><td>${stk}</td><td class="${cls}">${d>0?'+':''}${netPct(d,base).toFixed(2)}</td></tr>`;
   }
   setHTML('#bbseats',rows);
   let book;
@@ -2255,7 +2260,7 @@ function olAct(p,type,raiseTo){
 function olRecord(){
   // the hand goes into the same hand history as offline play, so it can be copied to Claude
   const h=S.h;OL.recorded=S.hand;
-  (S.sess.sp=S.sess.sp||[]).push(S.P.map(p=>p.stack));if(S.sess.sp.length>40) S.sess.sp.shift();
+  (S.sess.pl=S.sess.pl||[]).push(S.P.map((p,i)=>netOf(i)));if(S.sess.pl.length>40) S.sess.pl.shift();
   S.hist.push({n:handNo(),mode:N(),players:S.P.map((p,i)=>({name:nameOf(i),pos:posName(i),cards:h.holes[i][0]==null?'(没亮牌)':h.holes[i].map(lbl).join(' ')})),
     log:h.log.slice(1).map(l=>l.t),end:`你 ${S.P[0].stack}（在线房间 ${OL.code}，本场盈亏 ${fmtNet()}）`});
   if(S.hist.length>300) S.hist.splice(0,S.hist.length-300);
