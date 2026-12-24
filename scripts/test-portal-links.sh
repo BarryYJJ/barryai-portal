@@ -12,7 +12,7 @@ set -uo pipefail
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd -P )"
 PAGE="${1:-$SCRIPT_DIR/../index.html}"
-EXPECTED="/token-gpu/ /token-volume/ /briefs/ /ai-news/ /reader/ /rs-agent/ /research/ /random/blocks/ /texas/"
+EXPECTED="/token-gpu/ /token-volume/ /briefs/ /ai-news/ /earnings/ /reader/ /rs-agent/ /research/ /random/blocks/ /texas/"
 
 PASS=0; FAIL=0
 ok()  { printf '  ✓ %s\n' "$1"; PASS=$(( PASS + 1 )); }
