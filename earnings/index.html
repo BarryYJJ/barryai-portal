@@ -271,8 +271,7 @@ svg {
   white-space: nowrap;
 }
 
-.view-panel[hidden],
-.week-panel[hidden] {
+.view-panel[hidden] {
   display: none;
 }
 
@@ -295,16 +294,25 @@ svg {
   font-size: 11px;
 }
 
-.weekly-board {
-  display: grid;
-  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+.week-stack {
+  --day-width: 20%;
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  cursor: grab;
   border-top: 1px solid var(--border-strong);
   border-left: 1px solid var(--border-strong);
   background: var(--background);
 }
 
 .week-day-column {
+  flex: 0 0 var(--day-width);
+  scroll-snap-align: center;
   min-width: 0;
+  min-height: 190px;
   border-right: 1px solid var(--border-strong);
   border-bottom: 1px solid var(--border-strong);
 }
@@ -1105,15 +1113,6 @@ svg {
     grid-template-columns: 1fr;
   }
 
-  .weekly-board {
-    grid-template-columns: 1fr;
-    border-left: 0;
-  }
-
-  .week-day-column {
-    border-left: 1px solid var(--border-strong);
-  }
-
   .week-session {
     min-height: 72px;
   }
@@ -1376,7 +1375,6 @@ svg {
   .view-summary { font-size: 11px; }
   .season-head { gap: 4px; margin: 12px 0 8px; }
   .filters input { flex: 1; }
-  .week-day-column.no-events { display: none; }
 }
 @media (max-width: 480px) {
   .agenda-event { grid-template-columns: 30% 1fr auto; }
@@ -1385,7 +1383,7 @@ svg {
 }
 
 @font-face { font-family: Montserrat; src: url("/assets/fonts/montserrat-latin-variable.woff2") format("woff2"); font-display: swap; }
-[hidden], .unscheduled .view-panel { display:none !important }
+[hidden], .unscheduled .view-panel:not(#weekly-view) { display:none !important }
 html[data-theme="dark"] {
   color-scheme: dark;
   --background:#07080e; --surface:#141830; --surface-strong:#222842; --text:#e8ebf7;
@@ -1463,17 +1461,20 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
   .site-header .icon-text-button { display:none }
   .universes button { font-size:11px }
 }
-.week-stack, .universes {
-  touch-action: pan-y pinch-zoom;
-  overscroll-behavior-x: contain;
-  cursor: grab;
-  overflow: clip;
+.week-stack.dragging, .week-stack.settling { scroll-snap-type: none; }
+.week-stack.dragging, .week-stack.dragging * { cursor: grabbing !important; }
+.week-stack img { -webkit-user-drag: none; }
+@media (max-width: 1160px) {
+  .week-stack { --day-width: calc(100% / 3); }
 }
-.week-stack img { -webkit-user-drag: none }
-.dragging, .dragging * { cursor: grabbing !important }
+@media (max-width: 740px) {
+  .week-stack { --day-width: max(68%, min(240px, 90%)); }
+  .week-day-column:first-child { margin-left: calc(50% - var(--day-width) / 2); }
+  .week-day-column:last-child { margin-right: calc(50% - var(--day-width) / 2); }
+}
 </style>
 </head>
-<body data-default-month="2027-01" data-default-week="2027-01-04">
+<body data-default-month="2027-01">
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
@@ -1481,7 +1482,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         <h1>AI 财报日历</h1><span class="season-tag">2027 / Q1</span>
       </div>
       <div class="header-actions">
-        <span class="updated-at">页面生成 <time>2026-12-24 23:14</time>（北京时间）</span>
+        <span class="updated-at">页面生成 <time>2026-12-24 23:21</time>（北京时间）</span>
         <button class="icon-text-button" type="button" aria-label="更新记录" data-action="show-updates">
           <i data-lucide="history" aria-hidden="true"></i>
           <span>更新记录</span>
@@ -1638,19 +1639,19 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
     <section hidden class="weekly-workspace view-panel" id="weekly-view" data-view-panel="week" role="tabpanel">
       <div class="calendar-toolbar">
         <div class="week-switcher">
-          <button class="icon-button" type="button" data-action="previous-week" aria-label="上一周">
+          <button class="icon-button" type="button" data-action="previous-day" aria-label="前一天">
             <i data-lucide="chevron-left" aria-hidden="true"></i>
           </button>
           <div class="period-heading">
             <h2 data-role="week-label"></h2>
             <span>按公司当地公告日排列</span>
           </div>
-          <button class="icon-button" type="button" data-action="next-week" aria-label="下一周">
+          <button class="icon-button" type="button" data-action="next-day" aria-label="后一天">
             <i data-lucide="chevron-right" aria-hidden="true"></i>
           </button>
         </div>
         <div class="calendar-status">
-          <span><i data-lucide="radio" aria-hidden="true"></i>仅列有排期的周 · 时段按当地市场</span>
+          <span><i data-lucide="radio" aria-hidden="true"></i>时段按当地市场</span>
         </div>
       </div>
       <div class="calendar-legend" aria-label="产业链图例">
@@ -1663,11 +1664,33 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
           <span><i class="legend-dot category-model" aria-hidden="true"></i>模型厂</span>
         </div>
       </div>
-      <div class="week-stack" data-role="week-stack">
+      <div class="week-stack" data-role="week-stack" role="region" tabindex="0" aria-label="每日财报日程">
 
-  <section class="week-panel" data-week="2027-01-04" aria-label="2027年01月04日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 01月04日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-01" aria-label="周五 01月01日">
+        <header class="week-day-heading"><strong>周五</strong><time datetime="2027-01-01">01.01</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-02" aria-label="周六 01月02日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-01-02">01.02</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-03" aria-label="周日 01月03日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-01-03">01.03</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-04" aria-label="周一 01月04日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-01-04">01.04</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1675,7 +1698,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 01月05日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-05" aria-label="周二 01月05日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-01-05">01.05</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1683,7 +1706,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周三 01月06日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-06" aria-label="周三 01月06日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-01-06">01.06</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1691,7 +1714,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周四 01月07日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-07" aria-label="周四 01月07日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-01-07">01.07</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1699,7 +1722,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column has-session" aria-label="周五 01月08日">
+      <section class="week-day-column has-session" data-day="2027-01-08" aria-label="周五 01月08日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-01-08">01.08</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1713,11 +1736,24 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </button></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-01-11" aria-label="2027年01月11日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 01月11日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-09" aria-label="周六 01月09日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-01-09">01.09</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-10" aria-label="周日 01月10日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-01-10">01.10</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-11" aria-label="周一 01月11日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-01-11">01.11</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1725,7 +1761,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 01月12日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-12" aria-label="周二 01月12日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-01-12">01.12</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1733,7 +1769,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session" aria-label="周三 01月13日">
+      <section class="week-day-column no-session" data-day="2027-01-13" aria-label="周三 01月13日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-01-13">01.13</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1755,7 +1791,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
           <span class="week-event-status"><i aria-hidden="true"></i>暂定</span>
         </button></div>
       </section>
-      <section class="week-day-column has-session" aria-label="周四 01月14日">
+      <section class="week-day-column has-session" data-day="2027-01-14" aria-label="周四 01月14日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-01-14">01.14</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1770,18 +1806,87 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 01月15日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-15" aria-label="周五 01月15日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-01-15">01.15</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-01-25" aria-label="2027年01月25日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 01月25日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-16" aria-label="周六 01月16日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-01-16">01.16</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-17" aria-label="周日 01月17日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-01-17">01.17</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-18" aria-label="周一 01月18日">
+        <header class="week-day-heading"><strong>周一</strong><time datetime="2027-01-18">01.18</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-19" aria-label="周二 01月19日">
+        <header class="week-day-heading"><strong>周二</strong><time datetime="2027-01-19">01.19</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-20" aria-label="周三 01月20日">
+        <header class="week-day-heading"><strong>周三</strong><time datetime="2027-01-20">01.20</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-21" aria-label="周四 01月21日">
+        <header class="week-day-heading"><strong>周四</strong><time datetime="2027-01-21">01.21</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-22" aria-label="周五 01月22日">
+        <header class="week-day-heading"><strong>周五</strong><time datetime="2027-01-22">01.22</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-23" aria-label="周六 01月23日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-01-23">01.23</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-24" aria-label="周日 01月24日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-01-24">01.24</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-25" aria-label="周一 01月25日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-01-25">01.25</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1789,7 +1894,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 01月26日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-26" aria-label="周二 01月26日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-01-26">01.26</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1797,7 +1902,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column has-session" aria-label="周三 01月27日">
+      <section class="week-day-column has-session" data-day="2027-01-27" aria-label="周三 01月27日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-01-27">01.27</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span>
@@ -1826,7 +1931,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
           <span class="week-event-status"><i aria-hidden="true"></i>官方</span>
         </button></div>
       </section>
-      <section class="week-day-column no-session" aria-label="周四 01月28日">
+      <section class="week-day-column no-session" data-day="2027-01-28" aria-label="周四 01月28日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-01-28">01.28</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1848,18 +1953,31 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
           <span class="week-event-status"><i aria-hidden="true"></i>官方</span>
         </button></div>
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 01月29日">
+      <section class="week-day-column no-session no-events" data-day="2027-01-29" aria-label="周五 01月29日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-01-29">01.29</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-02-01" aria-label="2027年02月01日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 02月01日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-30" aria-label="周六 01月30日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-01-30">01.30</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-01-31" aria-label="周日 01月31日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-01-31">01.31</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-01" aria-label="周一 02月01日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-02-01">02.01</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1867,7 +1985,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 02月02日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-02" aria-label="周二 02月02日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-02-02">02.02</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1875,7 +1993,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session" aria-label="周三 02月03日">
+      <section class="week-day-column no-session" data-day="2027-02-03" aria-label="周三 02月03日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-02-03">02.03</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1890,7 +2008,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
           <span class="week-event-status"><i aria-hidden="true"></i>暂定</span>
         </button></div>
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周四 02月04日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-04" aria-label="周四 02月04日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-02-04">02.04</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1898,18 +2016,31 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 02月05日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-05" aria-label="周五 02月05日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-02-05">02.05</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-02-08" aria-label="2027年02月08日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 02月08日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-06" aria-label="周六 02月06日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-02-06">02.06</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-07" aria-label="周日 02月07日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-02-07">02.07</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-08" aria-label="周一 02月08日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-02-08">02.08</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1917,7 +2048,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 02月09日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-09" aria-label="周二 02月09日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-02-09">02.09</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1925,7 +2056,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周三 02月10日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-10" aria-label="周三 02月10日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-02-10">02.10</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1933,7 +2064,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column has-session" aria-label="周四 02月11日">
+      <section class="week-day-column has-session" data-day="2027-02-11" aria-label="周四 02月11日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-02-11">02.11</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1948,18 +2079,87 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 02月12日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-12" aria-label="周五 02月12日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-02-12">02.12</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-02-22" aria-label="2027年02月22日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 02月22日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-13" aria-label="周六 02月13日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-02-13">02.13</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-14" aria-label="周日 02月14日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-02-14">02.14</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-15" aria-label="周一 02月15日">
+        <header class="week-day-heading"><strong>周一</strong><time datetime="2027-02-15">02.15</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-16" aria-label="周二 02月16日">
+        <header class="week-day-heading"><strong>周二</strong><time datetime="2027-02-16">02.16</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-17" aria-label="周三 02月17日">
+        <header class="week-day-heading"><strong>周三</strong><time datetime="2027-02-17">02.17</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-18" aria-label="周四 02月18日">
+        <header class="week-day-heading"><strong>周四</strong><time datetime="2027-02-18">02.18</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-19" aria-label="周五 02月19日">
+        <header class="week-day-heading"><strong>周五</strong><time datetime="2027-02-19">02.19</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-20" aria-label="周六 02月20日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-02-20">02.20</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-21" aria-label="周日 02月21日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-02-21">02.21</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-22" aria-label="周一 02月22日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-02-22">02.22</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1967,7 +2167,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 02月23日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-23" aria-label="周二 02月23日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-02-23">02.23</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1975,7 +2175,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session" aria-label="周三 02月24日">
+      <section class="week-day-column no-session" data-day="2027-02-24" aria-label="周三 02月24日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-02-24">02.24</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1990,7 +2190,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
           <span class="week-event-status"><i aria-hidden="true"></i>官方</span>
         </button></div>
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周四 02月25日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-25" aria-label="周四 02月25日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-02-25">02.25</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -1998,18 +2198,31 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 02月26日">
+      <section class="week-day-column no-session no-events" data-day="2027-02-26" aria-label="周五 02月26日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-02-26">02.26</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-03-01" aria-label="2027年03月01日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 03月01日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-27" aria-label="周六 02月27日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-02-27">02.27</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-02-28" aria-label="周日 02月28日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-02-28">02.28</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-01" aria-label="周一 03月01日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-03-01">03.01</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2017,7 +2230,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 03月02日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-02" aria-label="周二 03月02日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-03-02">03.02</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2025,7 +2238,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周三 03月03日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-03" aria-label="周三 03月03日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-03-03">03.03</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2033,7 +2246,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session" aria-label="周四 03月04日">
+      <section class="week-day-column no-session" data-day="2027-03-04" aria-label="周四 03月04日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-03-04">03.04</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2048,18 +2261,31 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
           <span class="week-event-status"><i aria-hidden="true"></i>官方</span>
         </button></div>
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 03月05日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-05" aria-label="周五 03月05日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-03-05">03.05</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-03-08" aria-label="2027年03月08日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 03月08日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-06" aria-label="周六 03月06日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-03-06">03.06</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-07" aria-label="周日 03月07日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-03-07">03.07</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-08" aria-label="周一 03月08日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-03-08">03.08</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2067,7 +2293,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 03月09日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-09" aria-label="周二 03月09日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-03-09">03.09</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2075,7 +2301,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column has-session" aria-label="周三 03月10日">
+      <section class="week-day-column has-session" data-day="2027-03-10" aria-label="周三 03月10日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-03-10">03.10</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2090,7 +2316,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周四 03月11日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-11" aria-label="周四 03月11日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-03-11">03.11</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2098,18 +2324,31 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 03月12日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-12" aria-label="周五 03月12日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-03-12">03.12</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
-  <section class="week-panel" data-week="2027-03-15" aria-label="2027年03月15日当周财报作战图" hidden>
-    <div class="weekly-board" style="--days:5">
-      <section class="week-day-column no-session no-events" aria-label="周一 03月15日">
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-13" aria-label="周六 03月13日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-03-13">03.13</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-14" aria-label="周日 03月14日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-03-14">03.14</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-15" aria-label="周一 03月15日">
         <header class="week-day-heading"><strong>周一</strong><time datetime="2027-03-15">03.15</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2117,7 +2356,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周二 03月16日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-16" aria-label="周二 03月16日">
         <header class="week-day-heading"><strong>周二</strong><time datetime="2027-03-16">03.16</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2125,7 +2364,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周三 03月17日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-17" aria-label="周三 03月17日">
         <header class="week-day-heading"><strong>周三</strong><time datetime="2027-03-17">03.17</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
@@ -2133,7 +2372,7 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column has-session" aria-label="周四 03月18日">
+      <section class="week-day-column has-session" data-day="2027-03-18" aria-label="周四 03月18日">
         <header class="week-day-heading"><strong>周四</strong><time datetime="2027-03-18">03.18</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span>
@@ -2148,15 +2387,110 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
         </div>
 
       </section>
-      <section class="week-day-column no-session no-events" aria-label="周五 03月19日">
+      <section class="week-day-column no-session no-events" data-day="2027-03-19" aria-label="周五 03月19日">
         <header class="week-day-heading"><strong>周五</strong><time datetime="2027-03-19">03.19</time></header>
         <div class="week-day-sessions">
           <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
           <div class="week-session"><span class="week-session-label">盘后</span></div>
         </div>
 
-      </section></div>
-  </section>
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-20" aria-label="周六 03月20日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-03-20">03.20</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-21" aria-label="周日 03月21日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-03-21">03.21</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-22" aria-label="周一 03月22日">
+        <header class="week-day-heading"><strong>周一</strong><time datetime="2027-03-22">03.22</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-23" aria-label="周二 03月23日">
+        <header class="week-day-heading"><strong>周二</strong><time datetime="2027-03-23">03.23</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-24" aria-label="周三 03月24日">
+        <header class="week-day-heading"><strong>周三</strong><time datetime="2027-03-24">03.24</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-25" aria-label="周四 03月25日">
+        <header class="week-day-heading"><strong>周四</strong><time datetime="2027-03-25">03.25</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-26" aria-label="周五 03月26日">
+        <header class="week-day-heading"><strong>周五</strong><time datetime="2027-03-26">03.26</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-27" aria-label="周六 03月27日">
+        <header class="week-day-heading"><strong>周六</strong><time datetime="2027-03-27">03.27</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-28" aria-label="周日 03月28日">
+        <header class="week-day-heading"><strong>周日</strong><time datetime="2027-03-28">03.28</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-29" aria-label="周一 03月29日">
+        <header class="week-day-heading"><strong>周一</strong><time datetime="2027-03-29">03.29</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-30" aria-label="周二 03月30日">
+        <header class="week-day-heading"><strong>周二</strong><time datetime="2027-03-30">03.30</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
+      <section class="week-day-column no-session no-events" data-day="2027-03-31" aria-label="周三 03月31日">
+        <header class="week-day-heading"><strong>周三</strong><time datetime="2027-03-31">03.31</time></header>
+        <div class="week-day-sessions">
+          <div class="week-session"><span class="week-session-label">盘前 / 日间</span></div>
+          <div class="week-session"><span class="week-session-label">盘后</span></div>
+        </div>
+
+      </section>
       </div>
     </section>
 
@@ -3444,7 +3778,6 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
 
   <script id="event-data" type="application/json">{"C011-2026-12-月营收": {"id": "C011-2026-12-月营收", "cid": "C011", "company": "台积电", "ticker": "TSM", "quarter": "2026-12", "beijingTime": "2027-01-08 13:30", "localTime": "2027-01-08 13:30 Asia/Taipei", "eventType": "月营收", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.tsmc.com/english/financial-calendar", "focus": "核2027年资本开支、先进制程与CoWoS供给，核对AI需求持续性。", "category": "compute", "categoryLabel": "芯片 / 制造设备", "capexRole": "受益方", "chain": "晶圆制造", "startDate": "2027-01-08", "endDate": "2027-01-08"}, "C057-FY2027Q3-业绩会": {"id": "C057-FY2027Q3-业绩会", "cid": "C057", "company": "印孚瑟斯", "ticker": "INFY", "quarter": "FY2027Q3", "beijingTime": "待定（仅公布当地日期）", "localTime": "2027-01-13", "eventType": "业绩会", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://www.infosys.com/investors/documents/exchange-filings/2026/notice-board-meeting-15dec2026.pdf", "focus": "AI 项目对大单签约和全年指引有何影响？", "category": "application", "categoryLabel": "应用 / 终端", "capexRole": "应用与需求观察", "chain": "软件与应用", "startDate": "2027-01-13", "endDate": "2027-01-13"}, "C057-FY2027Q3-正式业绩": {"id": "C057-FY2027Q3-正式业绩", "cid": "C057", "company": "印孚瑟斯", "ticker": "INFY", "quarter": "FY2027Q3", "beijingTime": "待定（仅公布当地日期）", "localTime": "2027-01-13", "eventType": "正式业绩", "status": "官方暂定", "sourceType": "官方", "sourceUrl": "https://www.infosys.com/investors/shareholder-services/faqs.html", "focus": "AI 项目对大单签约和全年指引有何影响？", "category": "application", "categoryLabel": "应用 / 终端", "capexRole": "应用与需求观察", "chain": "软件与应用", "startDate": "2027-01-13", "endDate": "2027-01-13"}, "C011-2026Q4-业绩会": {"id": "C011-2026Q4-业绩会", "cid": "C011", "company": "台积电", "ticker": "TSM", "quarter": "2026Q4", "beijingTime": "2027-01-14 14:00 至 2027-01-14 15:30（预计）", "localTime": "2027-01-14 14:00 Asia/Taipei", "eventType": "业绩会", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.tsmc.com/english/financial-calendar", "focus": "核2027年资本开支、先进制程与CoWoS供给，核对AI需求持续性。", "category": "compute", "categoryLabel": "芯片 / 制造设备", "capexRole": "受益方", "chain": "晶圆制造", "startDate": "2027-01-14", "endDate": "2027-01-14"}, "C012-2026Q4-正式业绩": {"id": "C012-2026Q4-正式业绩", "cid": "C012", "company": "阿斯麦", "ticker": "ASML", "quarter": "2026Q4", "beijingTime": "待定（仅公布当地日期）", "localTime": "2027-01-27", "eventType": "正式业绩", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.asml.com/events/event-details/q4-and-full-year-2026-financial-results", "focus": "先进逻辑与存储客户的设备需求、EUV出货及2027年指引。", "category": "compute", "categoryLabel": "芯片 / 制造设备", "capexRole": "受益方", "chain": "半导体设备", "startDate": "2027-01-27", "endDate": "2027-01-27"}, "C016-2026Q4-正式业绩": {"id": "C016-2026Q4-正式业绩", "cid": "C016", "company": "康宁", "ticker": "GLW", "quarter": "2026Q4", "beijingTime": "待定（仅公布当地日期）", "localTime": "2027-01-27", "eventType": "正式业绩", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.corning.com/news-and-events/events-and-presentations/event-details/2027/Corning-Incorporated-Quarter-4-2026-Earnings-Call-2027-PMAZ3csyyG/default.aspx", "focus": "数据中心光纤订单何时转收入？核对产能和利润率。", "category": "connection", "categoryLabel": "数据中心链条", "capexRole": "受益方", "chain": "光纤材料", "startDate": "2027-01-27", "endDate": "2027-01-27"}, "C016-2026Q4-业绩会": {"id": "C016-2026Q4-业绩会", "cid": "C016", "company": "康宁", "ticker": "GLW", "quarter": "2026Q4", "beijingTime": "2027-01-27 21:30", "localTime": "2027-01-27 08:30 America/New_York", "eventType": "业绩会", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.corning.com/news-and-events/events-and-presentations/event-details/2027/Corning-Incorporated-Quarter-4-2026-Earnings-Call-2027-PMAZ3csyyG/default.aspx", "focus": "数据中心光纤订单何时转收入？核对产能和利润率。", "category": "connection", "categoryLabel": "数据中心链条", "capexRole": "受益方", "chain": "光纤材料", "startDate": "2027-01-27", "endDate": "2027-01-27"}, "C050-2026Q4-正式业绩": {"id": "C050-2026Q4-正式业绩", "cid": "C050", "company": "SAP", "ticker": "SAP", "quarter": "2026Q4", "beijingTime": "2027-01-28 13:00", "localTime": "2027-01-28 06:00 Europe/Berlin", "eventType": "正式业绩", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://www.sap.com/investors/en/calendar.html", "focus": "云合同积压和 AI 付费渗透率是否提升？", "category": "application", "categoryLabel": "应用 / 终端", "capexRole": "应用与需求观察", "chain": "软件与应用", "startDate": "2027-01-28", "endDate": "2027-01-28"}, "C050-2026Q4-业绩会": {"id": "C050-2026Q4-业绩会", "cid": "C050", "company": "SAP", "ticker": "SAP", "quarter": "2026Q4", "beijingTime": "2027-01-28 14:00", "localTime": "2027-01-28 07:00 Europe/Berlin", "eventType": "业绩会", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://www.sap.com/investors/en/calendar.html", "focus": "云合同积压和 AI 付费渗透率是否提升？", "category": "application", "categoryLabel": "应用 / 终端", "capexRole": "应用与需求观察", "chain": "软件与应用", "startDate": "2027-01-28", "endDate": "2027-01-28"}, "C010-FY2027Q3-正式业绩": {"id": "C010-FY2027Q3-正式业绩", "cid": "C010", "company": "安谋", "ticker": "ARM", "quarter": "FY2027Q3", "beijingTime": "待定（仅公布当地日期）", "localTime": "2027-02-03", "eventType": "正式业绩", "status": "官方暂定", "sourceType": "官方", "sourceUrl": "https://investors.arm.com/news-events/investor-events-presentations", "focus": "云CPU授权转版税进度，分开一次性授权与经常性收入。", "category": "compute", "categoryLabel": "芯片 / 制造设备", "capexRole": "受益方", "chain": "芯片架构", "startDate": "2027-02-03", "endDate": "2027-02-03"}, "C011-2027-01-月营收": {"id": "C011-2027-01-月营收", "cid": "C011", "company": "台积电", "ticker": "TSM", "quarter": "2027-01", "beijingTime": "2027-02-11 13:30", "localTime": "2027-02-11 13:30 Asia/Taipei", "eventType": "月营收", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.tsmc.com/english/financial-calendar", "focus": "核2027年资本开支、先进制程与CoWoS供给，核对AI需求持续性。", "category": "compute", "categoryLabel": "芯片 / 制造设备", "capexRole": "受益方", "chain": "晶圆制造", "startDate": "2027-02-11", "endDate": "2027-02-11"}, "C012-2026Q4-年报全文": {"id": "C012-2026Q4-年报全文", "cid": "C012", "company": "阿斯麦", "ticker": "ASML", "quarter": "2026Q4", "beijingTime": "待定（仅公布当地日期）", "localTime": "2027-02-24", "eventType": "年报全文", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://ourbrand.asml.com/asset/468514ab-2a25-42be-a284-1560ebebcb6a/Statu#page=25", "focus": "先进逻辑与存储客户的设备需求、EUV出货及2027年指引。", "category": "compute", "categoryLabel": "芯片 / 制造设备", "capexRole": "受益方", "chain": "半导体设备", "startDate": "2027-02-24", "endDate": "2027-02-24"}, "C050-2026Q4-年报全文": {"id": "C050-2026Q4-年报全文", "cid": "C050", "company": "SAP", "ticker": "SAP", "quarter": "2026Q4", "beijingTime": "待定（仅公布当地日期）", "localTime": "2027-03-04", "eventType": "年报全文", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://www.sap.com/investors/en/calendar.html", "focus": "云合同积压和 AI 付费渗透率是否提升？", "category": "application", "categoryLabel": "应用 / 终端", "capexRole": "应用与需求观察", "chain": "软件与应用", "startDate": "2027-03-04", "endDate": "2027-03-04"}, "C011-2027-02-月营收": {"id": "C011-2027-02-月营收", "cid": "C011", "company": "台积电", "ticker": "TSM", "quarter": "2027-02", "beijingTime": "2027-03-10 13:30", "localTime": "2027-03-10 13:30 Asia/Taipei", "eventType": "月营收", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.tsmc.com/english/financial-calendar", "focus": "核2027年资本开支、先进制程与CoWoS供给，核对AI需求持续性。", "category": "compute", "categoryLabel": "芯片 / 制造设备", "capexRole": "受益方", "chain": "晶圆制造", "startDate": "2027-03-10", "endDate": "2027-03-10"}, "C055-FY2027Q2-业绩会": {"id": "C055-FY2027Q2-业绩会", "cid": "C055", "company": "埃森哲", "ticker": "ACN", "quarter": "FY2027Q2", "beijingTime": "2027-03-18 20:00 至 2027-03-18 21:00（预计）", "localTime": "2027-03-18 08:00 America/New_York", "eventType": "业绩会", "status": "已确认", "sourceType": "官方", "sourceUrl": "https://investor.accenture.com/news-and-events/events-calendar", "focus": "AI 新签订单转化为项目收入的速度如何？", "category": "application", "categoryLabel": "应用 / 终端", "capexRole": "应用与需求观察", "chain": "软件与应用", "startDate": "2027-03-18", "endDate": "2027-03-18"}, "watch-C024": {"company": "Anthropic", "ticker": "ANT", "quarter": "FY2026", "cid": "C024", "universe": "软件/应用", "english": "Anthropic", "beijingTime": "待确认", "localTime": "2–3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.anthropic.com/overview/default.aspx", "focus": "商业收入与算力开支增速是否匹配？分清推理、训练与最低采购承诺。", "categoryLabel": "模型", "capexRole": "消耗方", "chain": "上市模型厂"}, "watch-C021": {"company": "智谱", "ticker": "2513.HK", "quarter": "FY2026", "cid": "C021", "universe": "其他", "english": "Zhipu AI", "beijingTime": "待确认", "localTime": "3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www1.hkexnews.hk/search/titlesearch.xhtml?category=0&lang=ZH&market=SEHK&stockId=1000286748", "focus": "云端API毛利率、算力乘数、折旧与年末ARR能否互相印证？", "categoryLabel": "模型", "capexRole": "消耗方", "chain": "上市模型厂"}, "watch-C022": {"company": "MiniMax", "ticker": "0100.HK", "quarter": "FY2026", "cid": "C022", "universe": "其他", "english": "MiniMax", "beijingTime": "待确认", "localTime": "3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www1.hkexnews.hk/search/titlesearch.xhtml?category=0&lang=ZH&market=SEHK&stockId=1000286746", "focus": "API与套餐放量后毛利能否修复？核对预付算力、折旧和海外占比。", "categoryLabel": "模型", "capexRole": "消耗方", "chain": "上市模型厂"}, "watch-C020": {"company": "SpaceX与xAI", "ticker": "SPCX", "quarter": "2026Q4", "cid": "C020", "universe": "硬件", "english": "SpaceX / xAI", "beijingTime": "待确认", "localTime": "1–2月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.spacex.com/updates/", "focus": "拆出AI分部外部收入、训练投入与集团其他资本开支。", "categoryLabel": "模型", "capexRole": "支出方/消耗方", "chain": "特殊平台与模型"}, "watch-C002": {"company": "谷歌母公司", "ticker": "GOOG / GOOGL", "quarter": "2026Q4", "cid": "C002", "universe": "软件/应用", "english": "Alphabet", "beijingTime": "待确认", "localTime": "1月底–2月初 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://abc.xyz/investor/", "focus": "Gemini和外部云订单如何支撑2027年预算？拆服务器、网络和土建。", "categoryLabel": "云与平台", "capexRole": "支出方/混合型", "chain": "云与平台"}, "watch-C001": {"company": "微软", "ticker": "MSFT", "quarter": "FY2027Q2", "cid": "C001", "universe": "软件/应用", "english": "Microsoft", "beijingTime": "待确认", "localTime": "1月下旬 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.microsoft.com/en-us/Investor/", "focus": "Azure增长由供给释放还是需求加速驱动？拆交付顺延和新增采购。", "categoryLabel": "云与平台", "capexRole": "支出方/混合型", "chain": "云与平台"}, "watch-C003": {"company": "亚马逊", "ticker": "AMZN", "quarter": "2026Q4", "cid": "C003", "universe": "软件/应用", "english": "Amazon", "beijingTime": "待确认", "localTime": "1月底–2月初 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.aboutamazon.com/", "focus": "核AWS增速、Trainium投产与现金资本开支，分开零售物流投入。", "categoryLabel": "云与平台", "capexRole": "支出方/混合型", "chain": "云与平台"}, "watch-C004": {"company": "Meta", "ticker": "META", "quarter": "2026Q4", "cid": "C004", "universe": "软件/应用", "english": "Meta Platforms", "beijingTime": "待确认", "localTime": "1月底–2月初 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.atmeta.com/", "focus": "广告转化提升能否覆盖折旧压力？核2027年预算与融资租赁。", "categoryLabel": "云与平台", "capexRole": "支出方/混合型", "chain": "云与平台"}, "watch-C005": {"company": "甲骨文", "ticker": "ORCL", "quarter": "FY2027Q3", "cid": "C005", "universe": "硬件", "english": "Oracle", "beijingTime": "待确认", "localTime": "3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.oracle.com/", "focus": "OCI在手订单何时转收入？核资本开支与净现金支出的差额。", "categoryLabel": "云与平台", "capexRole": "支出方", "chain": "算力云"}, "watch-C028": {"company": "阿里巴巴", "ticker": "BABA", "quarter": "FY2027Q3", "cid": "C028", "universe": "其他", "english": "Alibaba", "beijingTime": "待确认", "localTime": "2–3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.alibabagroup.com/en-US/investor-relations/", "focus": "外部云收入、AI产品增长和新增机柜能否对上？", "categoryLabel": "云与平台", "capexRole": "支出方/混合型", "chain": "云与平台"}, "watch-C029": {"company": "腾讯", "ticker": "0700.HK", "quarter": "2026Q4", "cid": "C029", "universe": "其他", "english": "Tencent", "beijingTime": "待确认", "localTime": "3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.tencent.com/investors/", "focus": "区分内部推理与云外销，跟踪服务器投入、折旧和AI投入节奏。", "categoryLabel": "云与平台", "capexRole": "支出方/混合型", "chain": "云与平台"}, "watch-C030": {"company": "CoreWeave", "ticker": "CRWV", "quarter": "2026Q4", "cid": "C030", "universe": "硬件", "english": "CoreWeave", "beijingTime": "待确认", "localTime": "2–3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.coreweave.com/", "focus": "已通电容量占签约量多少？核客户集中度、订单转化和利息负担。", "categoryLabel": "云与平台", "capexRole": "支出方", "chain": "算力云"}, "watch-C031": {"company": "Nebius", "ticker": "NBIS", "quarter": "2026Q4", "cid": "C031", "universe": "硬件", "english": "Nebius", "beijingTime": "待确认", "localTime": "2–3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://nebius.com/investor-hub", "focus": "合同容量、已通电容量与已计费容量分别是多少？", "categoryLabel": "云与平台", "capexRole": "支出方", "chain": "算力云"}, "watch-C011": {"company": "台积电", "ticker": "TSM", "quarter": "2026Q4", "cid": "C011", "universe": "硬件", "english": "TSMC", "beijingTime": "见已排期事件", "localTime": "01-14 业绩会", "eventType": "业绩追踪", "status": "已确认", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.tsmc.com/", "focus": "核2027年资本开支、先进制程与CoWoS供给，核对AI需求持续性。", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "晶圆制造"}, "watch-C012": {"company": "阿斯麦", "ticker": "ASML", "quarter": "2026Q4", "cid": "C012", "universe": "硬件", "english": "ASML", "beijingTime": "见已排期事件", "localTime": "01-27 正式业绩", "eventType": "业绩追踪", "status": "已确认", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.asml.com/en/investors", "focus": "先进逻辑与存储客户的设备需求、EUV出货及2027年指引。", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "半导体设备"}, "watch-C006": {"company": "英伟达", "ticker": "NVDA", "quarter": "FY2027Q4", "cid": "C006", "universe": "硬件", "english": "NVIDIA", "beijingTime": "待确认", "localTime": "2月下旬 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.nvidia.com/", "focus": "核Rubin交付、网络配套、数据中心收入及毛利率。", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "GPU与系统"}, "watch-C007": {"company": "超威半导体", "ticker": "AMD", "quarter": "2026Q4", "cid": "C007", "universe": "硬件", "english": "AMD", "beijingTime": "待确认", "localTime": "1月底–2月初 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.amd.com/", "focus": "单列GPU与EPYC需求，区分系统订单和确认收入。", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "GPU与CPU"}, "watch-C008": {"company": "博通", "ticker": "AVGO", "quarter": "FY2027Q1", "cid": "C008", "universe": "硬件", "english": "Broadcom", "beijingTime": "待确认", "localTime": "3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.broadcom.com/", "focus": "定制加速器和网络订单何时转收入？核毛利率与客户集中度。", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "ASIC与网络"}, "watch-C009": {"company": "英特尔", "ticker": "INTC", "quarter": "2026Q4", "cid": "C009", "universe": "硬件", "english": "Intel", "beijingTime": "待确认", "localTime": "1月下旬 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.intc.com/", "focus": "核服务器CPU量价、代工亏损与先进封装利用率。", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "CPU与代工"}, "watch-C010": {"company": "安谋", "ticker": "ARM", "quarter": "FY2027Q3", "cid": "C010", "universe": "其他", "english": "Arm Holdings", "beijingTime": "见已排期事件", "localTime": "02-03 正式业绩暂定", "eventType": "业绩追踪", "status": "官方暂定", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.arm.com/", "focus": "云CPU授权转版税进度，分开一次性授权与经常性收入。", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "芯片架构"}, "watch-C014": {"company": "三星电子", "ticker": "005930.KS", "quarter": "2026Q4", "cid": "C014", "universe": "其他", "english": "Samsung Electronics", "beijingTime": "待确认", "localTime": "1月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.samsung.com/global/ir/", "focus": "HBM交付与通用DRAM价格各贡献多少？初值不推算分部毛利。", "categoryLabel": "存储", "capexRole": "受益方", "chain": "HBM与存储"}, "watch-C013": {"company": "SK海力士", "ticker": "SKHY / 000660.KS", "quarter": "2026Q4", "cid": "C013", "universe": "硬件", "english": "SK hynix", "beijingTime": "待确认", "localTime": "1月下旬 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.skhynix.com/ir/UI-FR-IR01/", "focus": "HBM长协、DRAM位元出货、价格和2027年产能安排。", "categoryLabel": "存储", "capexRole": "受益方", "chain": "HBM与存储"}, "watch-C015": {"company": "美光科技", "ticker": "MU", "quarter": "FY2027Q2", "cid": "C015", "universe": "硬件", "english": "Micron", "beijingTime": "待确认", "localTime": "3月 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.micron.com/", "focus": "对比HBM与通用DRAM毛利，核NAND价格、库存和资本开支。", "categoryLabel": "存储", "capexRole": "受益方", "chain": "HBM与存储"}, "watch-C026": {"company": "闪迪", "ticker": "SNDK", "quarter": "FY2027Q2", "cid": "C026", "universe": "硬件", "english": "Sandisk", "beijingTime": "待确认", "localTime": "1月底–2月初 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.sandisk.com/", "focus": "看企业SSD收入和NAND量价，跟踪长协、库存与毛利。", "categoryLabel": "存储", "capexRole": "受益方", "chain": "NAND与SSD"}, "watch-C017": {"company": "西部数据", "ticker": "WDC", "quarter": "FY2027Q2", "cid": "C017", "universe": "硬件", "english": "Western Digital", "beijingTime": "待确认", "localTime": "1月底–2月初 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.wdc.com/", "focus": "只核HDD。近线盘出货容量、每TB价格与云客户订单。", "categoryLabel": "存储", "capexRole": "受益方", "chain": "HDD与数据中心存储"}, "watch-C027": {"company": "希捷科技", "ticker": "STX", "quarter": "FY2027Q2", "cid": "C027", "universe": "硬件", "english": "Seagate Technology", "beijingTime": "待确认", "localTime": "1月下旬 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.seagate.com/", "focus": "HAMR放量与单位成本变化，对照西数近线盘量价。", "categoryLabel": "存储", "capexRole": "受益方", "chain": "HDD与数据中心存储"}, "watch-C016": {"company": "康宁", "ticker": "GLW", "quarter": "2026Q4", "cid": "C016", "universe": "硬件", "english": "Corning", "beijingTime": "见已排期事件", "localTime": "01-27 正式业绩 / 01-27 业绩会", "eventType": "业绩追踪", "status": "已确认", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.corning.com/", "focus": "数据中心光纤订单何时转收入？核对产能和利润率。", "categoryLabel": "其他", "capexRole": "受益方", "chain": "光纤材料"}, "watch-C018": {"company": "苹果", "ticker": "AAPL", "quarter": "FY2027Q1", "cid": "C018", "universe": "其他", "english": "Apple", "beijingTime": "待确认", "localTime": "1月底–2月初 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.apple.com/", "focus": "端侧AI、模型合作与设备更新的关系。", "categoryLabel": "其他", "capexRole": "混合型", "chain": "终端与应用"}, "watch-C019": {"company": "特斯拉", "ticker": "TSLA", "quarter": "2026Q4", "cid": "C019", "universe": "其他", "english": "Tesla", "beijingTime": "待确认", "localTime": "1月下旬 · 预计", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.tesla.com/", "focus": "分开汽车工厂和训练基础设施预算，核对算力投产时间。", "categoryLabel": "其他", "capexRole": "混合型", "chain": "终端与机器人"}, "watch-C032": {"company": "IREN", "ticker": "IREN", "quarter": "FY2027Q2", "cid": "C032", "universe": "硬件", "english": "IREN", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://iren.com/investors", "focus": "上电进度和 GPU 租约收入能否覆盖建设开支？", "categoryLabel": "云与平台", "capexRole": "支出方", "chain": "算力云"}, "watch-C033": {"company": "Cerebras", "ticker": "CBRS", "quarter": "2026Q4", "cid": "C033", "universe": "硬件", "english": "Cerebras Systems", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.cerebras.ai", "focus": "推理订单转化和主要客户集中度如何变化？", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "芯片与设备"}, "watch-C034": {"company": "Arista", "ticker": "ANET", "quarter": "2026Q4", "cid": "C034", "universe": "硬件", "english": "Arista Networks", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.arista.com", "focus": "AI 以太网订单和高速端口出货是否同步增长？", "categoryLabel": "网络互联", "capexRole": "受益方", "chain": "网络互联"}, "watch-C035": {"company": "迈威尔", "ticker": "MRVL", "quarter": "FY2027Q4", "cid": "C035", "universe": "硬件", "english": "Marvell Technology", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.marvell.com", "focus": "定制芯片和光互联收入对毛利率的影响如何？", "categoryLabel": "芯片与设备", "capexRole": "受益方", "chain": "芯片与设备"}, "watch-C036": {"company": "Coherent", "ticker": "COHR", "quarter": "FY2027Q2", "cid": "C036", "universe": "硬件", "english": "Coherent", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.coherent.com/company/investor-relations", "focus": "高速光模块出货与良率如何变化？", "categoryLabel": "网络互联", "capexRole": "受益方", "chain": "网络互联"}, "watch-C037": {"company": "Lumentum", "ticker": "LITE", "quarter": "FY2027Q2", "cid": "C037", "universe": "硬件", "english": "Lumentum", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.lumentum.com", "focus": "激光器扩产何时转化为收入？", "categoryLabel": "网络互联", "capexRole": "受益方", "chain": "网络互联"}, "watch-C038": {"company": "Credo", "ticker": "CRDO", "quarter": "FY2027Q3", "cid": "C038", "universe": "硬件", "english": "Credo Technology", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.credosemi.com", "focus": "有源电缆订单和客户结构有何变化？", "categoryLabel": "网络互联", "capexRole": "受益方", "chain": "网络互联"}, "watch-C039": {"company": "戴尔科技", "ticker": "DELL", "quarter": "FY2027Q4", "cid": "C039", "universe": "硬件", "english": "Dell Technologies", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.delltechnologies.com", "focus": "AI 服务器在手订单与毛利率能否同步改善？", "categoryLabel": "数据中心", "capexRole": "受益方", "chain": "数据中心"}, "watch-C040": {"company": "维谛", "ticker": "VRT", "quarter": "2026Q4", "cid": "C040", "universe": "硬件", "english": "Vertiv", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.vertiv.com", "focus": "液冷及供配电订单转化周期是否缩短？", "categoryLabel": "数据中心", "capexRole": "受益方", "chain": "数据中心"}, "watch-C041": {"company": "Shopify", "ticker": "SHOP", "quarter": "2026Q4", "cid": "C041", "universe": "软件/应用", "english": "Shopify", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.shopify.com", "focus": "AI 购物入口带来多少增量交易？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C042": {"company": "Spotify", "ticker": "SPOT", "quarter": "2026Q4", "cid": "C042", "universe": "软件/应用", "english": "Spotify Technology", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.spotify.com", "focus": "推荐功能是否改善付费转化和留存？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C043": {"company": "Twist", "ticker": "TWST", "quarter": "FY2027Q1", "cid": "C043", "universe": "软件/应用", "english": "Twist Bioscience", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.twistbioscience.com", "focus": "合成生物业务的订单量和毛利率有何变化？", "categoryLabel": "生命科学", "capexRole": "应用与需求观察", "chain": "生命科学"}, "watch-C044": {"company": "金斯瑞生物科技", "ticker": "01548 / 1548.HK", "quarter": "FY2026", "cid": "C044", "universe": "软件/应用", "english": "GenScript Biotech", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www1.hkexnews.hk/search/titlesearch.xhtml?lang=zh", "focus": "生命科学服务的订单增速与产能利用率如何？", "categoryLabel": "生命科学", "capexRole": "应用与需求观察", "chain": "生命科学"}, "watch-C045": {"company": "Roblox", "ticker": "RBLX", "quarter": "2026Q4", "cid": "C045", "universe": "软件/应用", "english": "Roblox", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.roblox.com", "focus": "创作工具能否提高参与时长和预订额？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C046": {"company": "Snowflake", "ticker": "SNOW", "quarter": "FY2027Q4", "cid": "C046", "universe": "软件/应用", "english": "Snowflake", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.snowflake.com", "focus": "AI 工作负载带来多少新增消费？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C047": {"company": "Datadog", "ticker": "DDOG", "quarter": "2026Q4", "cid": "C047", "universe": "软件/应用", "english": "Datadog", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.datadoghq.com", "focus": "AI 原生客户的用量增长能否延续？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C048": {"company": "MongoDB", "ticker": "MDB", "quarter": "FY2027Q4", "cid": "C048", "universe": "软件/应用", "english": "MongoDB", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.mongodb.com", "focus": "Atlas 消费增速和新增负载如何？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C049": {"company": "Elastic", "ticker": "ESTC", "quarter": "FY2027Q3", "cid": "C049", "universe": "软件/应用", "english": "Elastic", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.elastic.co", "focus": "搜索及向量检索的用量如何转化为收入？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C050": {"company": "SAP", "ticker": "SAP", "quarter": "2026Q4", "cid": "C050", "universe": "软件/应用", "english": "SAP SE", "beijingTime": "见已排期事件", "localTime": "01-28 正式业绩 / 01-28 业绩会", "eventType": "业绩追踪", "status": "已确认", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.sap.com/investors/en/calendar.html", "focus": "云合同积压和 AI 付费渗透率是否提升？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C051": {"company": "AppLovin", "ticker": "APP", "quarter": "2026Q4", "cid": "C051", "universe": "软件/应用", "english": "AppLovin", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.applovin.com", "focus": "广告模型迭代如何影响投放回报？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C052": {"company": "ServiceNow", "ticker": "NOW", "quarter": "2026Q4", "cid": "C052", "universe": "软件/应用", "english": "ServiceNow", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.servicenow.com/company/investor-relations.html", "focus": "AI 增购和续订能否带动新增合同额？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C053": {"company": "赛富时", "ticker": "CRM", "quarter": "FY2027Q4", "cid": "C053", "universe": "软件/应用", "english": "Salesforce", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.salesforce.com", "focus": "Agentforce 付费使用量与席位收入如何变化？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C054": {"company": "IBM", "ticker": "IBM", "quarter": "2026Q4", "cid": "C054", "universe": "软件/应用", "english": "IBM", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.ibm.com/investor", "focus": "生成式 AI 签约如何转化为软件和咨询收入？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C055": {"company": "埃森哲", "ticker": "ACN", "quarter": "FY2027Q2", "cid": "C055", "universe": "软件/应用", "english": "Accenture", "beijingTime": "见已排期事件", "localTime": "03-18 业绩会", "eventType": "业绩追踪", "status": "已确认", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.accenture.com", "focus": "AI 新签订单转化为项目收入的速度如何？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C056": {"company": "Palantir", "ticker": "PLTR", "quarter": "2026Q4", "cid": "C056", "universe": "软件/应用", "english": "Palantir Technologies", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.palantir.com", "focus": "美国商业客户扩张与合同金额是否同步？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C057": {"company": "印孚瑟斯", "ticker": "INFY", "quarter": "FY2027Q3", "cid": "C057", "universe": "软件/应用", "english": "Infosys", "beijingTime": "见已排期事件", "localTime": "01-13 业绩会 / 01-13 正式业绩暂定", "eventType": "业绩追踪", "status": "已确认", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.infosys.com/investors.html", "focus": "AI 项目对大单签约和全年指引有何影响？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C058": {"company": "Cloudflare", "ticker": "NET", "quarter": "2026Q4", "cid": "C058", "universe": "软件/应用", "english": "Cloudflare", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://cloudflare.net", "focus": "推理流量能否提高开发者平台收入？", "categoryLabel": "网络安全", "capexRole": "应用与需求观察", "chain": "网络安全"}, "watch-C059": {"company": "CrowdStrike", "ticker": "CRWD", "quarter": "FY2027Q4", "cid": "C059", "universe": "软件/应用", "english": "CrowdStrike", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.crowdstrike.com", "focus": "新增 ARR 和多模块渗透率如何？", "categoryLabel": "网络安全", "capexRole": "应用与需求观察", "chain": "网络安全"}, "watch-C060": {"company": "Palo Alto", "ticker": "PANW", "quarter": "FY2027Q2", "cid": "C060", "universe": "软件/应用", "english": "Palo Alto Networks", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.paloaltonetworks.com", "focus": "平台整合对下一代安全 ARR 有何贡献？", "categoryLabel": "网络安全", "capexRole": "应用与需求观察", "chain": "网络安全"}, "watch-C061": {"company": "财捷", "ticker": "INTU", "quarter": "FY2027Q2", "cid": "C061", "universe": "软件/应用", "english": "Intuit", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.intuit.com", "focus": "智能报税服务对客单价有何影响？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C062": {"company": "Adobe", "ticker": "ADBE", "quarter": "FY2027Q1", "cid": "C062", "universe": "软件/应用", "english": "Adobe", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://www.adobe.com/investor-relations.html", "focus": "生成式功能能否拉动新增订阅？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C063": {"company": "Workday", "ticker": "WDAY", "quarter": "FY2027Q4", "cid": "C063", "universe": "软件/应用", "english": "Workday", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investor.workday.com", "focus": "AI 模块采用率是否支撑续约与增购？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C064": {"company": "HubSpot", "ticker": "HUBS", "quarter": "2026Q4", "cid": "C064", "universe": "软件/应用", "english": "HubSpot", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.hubspot.com", "focus": "客户数和每客户订阅收入如何变化？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C065": {"company": "Atlassian", "ticker": "TEAM", "quarter": "FY2027Q2", "cid": "C065", "universe": "软件/应用", "english": "Atlassian", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://investors.atlassian.com", "focus": "云迁移与 AI 功能升级对增速贡献如何？", "categoryLabel": "软件与应用", "capexRole": "应用与需求观察", "chain": "软件与应用"}, "watch-C066": {"company": "Veeva", "ticker": "VEEV", "quarter": "FY2027Q4", "cid": "C066", "universe": "软件/应用", "english": "Veeva Systems", "beijingTime": "待确认", "localTime": "日期待定", "eventType": "业绩追踪", "status": "待核实", "sourceType": "公司 / 交易所入口", "sourceUrl": "https://ir.veeva.com", "focus": "生命科学软件订阅与新产品采用率如何？", "categoryLabel": "生命科学", "capexRole": "应用与需求观察", "chain": "生命科学"}}</script>
   <script id="month-data" type="application/json">[{"key": "2027-01", "label": "2027年1月"}, {"key": "2027-02", "label": "2027年2月"}, {"key": "2027-03", "label": "2027年3月"}]</script>
-  <script id="week-data" type="application/json">[{"key": "2027-01-04", "label": "1月4日 - 1月8日"}, {"key": "2027-01-11", "label": "1月11日 - 1月15日"}, {"key": "2027-01-25", "label": "1月25日 - 1月29日"}, {"key": "2027-02-01", "label": "2月1日 - 2月5日"}, {"key": "2027-02-08", "label": "2月8日 - 2月12日"}, {"key": "2027-02-22", "label": "2月22日 - 2月26日"}, {"key": "2027-03-01", "label": "3月1日 - 3月5日"}, {"key": "2027-03-08", "label": "3月8日 - 3月12日"}, {"key": "2027-03-15", "label": "3月15日 - 3月19日"}]</script>
   <script>/**
  * @license lucide v0.468.0 - ISC
  *
@@ -3461,25 +3794,20 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   <script>(() => {
   const eventData = JSON.parse(document.getElementById("event-data").textContent);
   const monthData = JSON.parse(document.getElementById("month-data").textContent);
-  const allWeeks = JSON.parse(document.getElementById("week-data").textContent);
-  let weekData = allWeeks;
   const defaultMonth = document.body.dataset.defaultMonth;
-  const defaultWeek = document.body.dataset.defaultWeek;
   const monthPanels = Array.from(document.querySelectorAll("[data-month]"));
-  const weekPanels = Array.from(document.querySelectorAll("[data-week]"));
   const viewPanels = Array.from(document.querySelectorAll("[data-view-panel]"));
   const viewTabs = Array.from(document.querySelectorAll("[data-view-target]"));
   const monthLabel = document.querySelector("[data-role='month-label']");
   const weekLabel = document.querySelector("[data-role='week-label']");
   const previousButton = document.querySelector("[data-action='previous-month']");
   const nextButton = document.querySelector("[data-action='next-month']");
-  const previousWeekButton = document.querySelector("[data-action='previous-week']");
-  const nextWeekButton = document.querySelector("[data-action='next-week']");
+  const previousDayButton = document.querySelector("[data-action='previous-day']");
+  const nextDayButton = document.querySelector("[data-action='next-day']");
   const updatesPanel = document.getElementById("updates-panel");
   const dialog = document.getElementById("event-dialog");
   const sourceButton = document.getElementById("dialog-source");
   let monthIndex = Math.max(0, monthData.findIndex((month) => month.key === defaultMonth));
-  let weekIndex = Math.max(0, weekData.findIndex((week) => week.key === defaultWeek));
 
   const dialogFields = {
     company: document.getElementById("dialog-company"),
@@ -3503,21 +3831,99 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     nextButton.disabled = monthIndex === monthData.length - 1;
   }
 
-  function renderWeek() {
-    if (!weekData.length) return;
-    const activeWeek = weekData[weekIndex];
-    weekPanels.forEach((panel) => {
-      panel.hidden = panel.dataset.week !== activeWeek.key;
-    });
-    weekLabel.textContent = activeWeek.label;
-    previousWeekButton.disabled = weekIndex === 0;
-    nextWeekButton.disabled = weekIndex === weekData.length - 1;
+  const strip = document.querySelector(".week-stack");
+  const days = Array.from(strip.querySelectorAll("[data-day]"));
+  let centerDay;
+  let stepWidth;
+  let sideDays;
+  let drag;
+  let settleTimer;
+
+  function dayText(index) {
+    const [, month, day] = days[index].dataset.day.split("-");
+    return Number(month) + "月" + Number(day) + "日";
   }
+
+  function updateRange() {
+    if (!strip.clientWidth || !stepWidth) return;
+    const max = days.length - 1 - sideDays;
+    centerDay = Math.max(sideDays, Math.min(max, Math.round(strip.scrollLeft / stepWidth) + sideDays));
+    const label = sideDays ? dayText(centerDay - sideDays) + " - " + dayText(centerDay + sideDays) : dayText(centerDay);
+    if (weekLabel.textContent !== label) weekLabel.textContent = label;
+    previousDayButton.disabled = centerDay === sideDays;
+    nextDayButton.disabled = centerDay === max;
+  }
+
+  function goToDay(index, smooth = true) {
+    const animate = smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollTo({ left: (index - sideDays) * stepWidth, behavior: animate ? "smooth" : "instant" });
+  }
+
+  // Preserve the date when switching views, filtering or rotating the screen.
+  function layoutDays() {
+    if (!strip.clientWidth) return;
+    stepWidth = days[0].getBoundingClientRect().width;
+    sideDays = Math.floor(strip.clientWidth / (2 * stepWidth));
+    if (centerDay === undefined) {
+      const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+      const start = days.findIndex(day => day.dataset.day >= today);
+      const next = days.findIndex(day => day.dataset.day >= today && !day.classList.contains("no-events"));
+      centerDay = next >= 0 ? next : start >= 0 ? start : days.length - 1;
+    }
+    goToDay(centerDay, false);
+    updateRange();
+  }
+
+  new ResizeObserver(() => {
+    if (strip.clientWidth && days[0].getBoundingClientRect().width !== stepWidth) layoutDays();
+  }).observe(strip);
+  strip.addEventListener("scroll", updateRange, { passive: true });
+  previousDayButton.addEventListener("click", () => goToDay(centerDay - 1));
+  nextDayButton.addEventListener("click", () => goToDay(centerDay + 1));
+  strip.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    goToDay(centerDay + (event.key === "ArrowRight" ? 1 : -1));
+  });
+
+  // Touch and trackpads use native momentum. Only mouse dragging needs emulation.
+  strip.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, left: strip.scrollLeft };
+  });
+  strip.addEventListener("pointermove", event => {
+    if (event.pointerId !== drag?.id || !(event.buttons & 1)) return;
+    const delta = drag.x - event.clientX;
+    if (!drag.active) {
+      if (Math.abs(delta) < 5) return;
+      drag.active = true;
+      strip.setPointerCapture(event.pointerId);
+      clearTimeout(settleTimer);
+      strip.classList.remove("settling");
+      strip.classList.add("dragging");
+    }
+    strip.scrollLeft = drag.left + delta;
+  });
+  function endDrag(event) {
+    if (event.pointerId !== drag?.id) return;
+    if (drag.active) {
+      updateRange();
+      // Re-enabling CSS snap immediately would jump the last fraction of a day.
+      strip.classList.replace("dragging", "settling");
+      goToDay(centerDay);
+      settleTimer = setTimeout(() => strip.classList.remove("settling"), 400);
+    }
+    drag = null;
+  }
+  strip.addEventListener("pointerup", endDrag);
+  strip.addEventListener("pointercancel", endDrag);
+  strip.addEventListener("lostpointercapture", endDrag);
 
   function showView(viewName) {
     viewPanels.forEach((panel) => {
       panel.hidden = panel.dataset.viewPanel !== viewName;
     });
+    if (viewName === "week") layoutDays();
     viewTabs.forEach((tab) => {
       const selected = tab.dataset.viewTarget === viewName;
       tab.classList.toggle("is-active", selected);
@@ -3565,17 +3971,6 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     }
   });
 
-  function stepWeek(direction) {
-    const next = weekIndex + direction;
-    if (next < 0 || next >= weekData.length) return false;
-    weekIndex = next;
-    renderWeek();
-    return true;
-  }
-
-  previousWeekButton.addEventListener("click", () => stepWeek(-1));
-  nextWeekButton.addEventListener("click", () => stepWeek(1));
-
   viewTabs.forEach((tab) => {
     tab.addEventListener("click", () => showView(tab.dataset.viewTarget));
   });
@@ -3603,7 +3998,6 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   });
 
   renderMonth();
-  renderWeek();
   showView("season");
   const group = document.getElementById("group");
   const query = document.getElementById("query");
@@ -3648,14 +4042,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     for (const el of all(".view-panel [data-event-id]")) el.hidden = !ids.has(eventData[el.dataset.eventId].cid);
     for (const el of all("[data-update]")) el.hidden = !ids.has(el.dataset.update);
     $("update-count").textContent = document.querySelector("[data-update]:not([hidden])") ? "按登记时间倒序" : "暂无排期更新";
-    for (const day of all(".week-day-column")) {
+    for (const day of days) {
+      day.classList.toggle("no-session", !day.querySelector(".week-session .week-event:not([hidden])"));
       day.classList.toggle("no-events", !day.querySelector(".week-event:not([hidden])"));
       const unknown = day.querySelector(".week-undated");
       if (unknown) unknown.hidden = !unknown.querySelector(".week-event:not([hidden])");
     }
-    weekData = allWeeks.filter((w,i) => weekPanels[i].querySelector(".week-event:not([hidden])"));
-    weekIndex = Math.max(0, weekData.findIndex(w => w.key === defaultWeek));
-    renderWeek();
     const events = all(".agenda-event:not([hidden])");
     const tentative = events.filter(el => el.classList.contains("tentative")).length;
     all(".confirmed").forEach(el => el.textContent = events.length - tentative);
@@ -3729,81 +4121,6 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   scopes.forEach(btn => btn.onclick = () => {
     if (btn.dataset.scope === "自选" && !saved.size) choose();
     else switchScope(btn.dataset.scope);
-  });
-  function swipe(area, step) {
-    let start, blockClick = false;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    function move(direction) {
-      if (step(direction) && !motion.matches) {
-        const target = area.querySelector(".week-panel:not([hidden]), [aria-pressed=true]");
-        target?.animate([{ transform: "translateX(" + direction * 16 + "px)", opacity: .7 },
-          { transform: "translateX(0)", opacity: 1 }], { duration: 180, easing: "ease-out" });
-      }
-    }
-    area.addEventListener("pointerdown", e => {
-      if (!e.isPrimary || e.button !== 0) return;
-      blockClick = false;
-      start = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    });
-    area.addEventListener("pointermove", e => {
-      if (!start || start.id !== e.pointerId) return;
-      const dx = Math.abs(e.clientX - start.x);
-      const dy = Math.abs(e.clientY - start.y);
-      if (!blockClick && dy > 8 && dy >= dx) { start = null; return; }
-      if (!blockClick && dx > 8 && dx > dy * 1.25) {
-        blockClick = true;
-        area.setPointerCapture(e.pointerId);
-        area.classList.add("dragging");
-      }
-    });
-    function finish(e) {
-      if (!start || start.id !== e.pointerId) return;
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
-      start = null;
-      area.classList.remove("dragging");
-      if (e.type === "pointerup" && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        blockClick = true;
-        move(-Math.sign(dx));
-      }
-    }
-    area.addEventListener("pointerup", finish);
-    area.addEventListener("pointercancel", finish);
-    area.addEventListener("lostpointercapture", e => {
-      // Touch transfers implicit capture from a child button to the swipe area.
-      if (e.target === area) finish(e);
-    });
-    area.addEventListener("click", e => {
-      if (blockClick && e.detail) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      blockClick = false;
-    }, true);
-    // A trackpad gesture emits many momentum events. Advance only once per burst.
-    let distance = 0, advanced = false, idle;
-    area.addEventListener("wheel", e => {
-      if (e.ctrlKey) return;
-      const x = e.deltaX || (e.shiftKey ? e.deltaY : 0);
-      if (!x || (!e.shiftKey && Math.abs(x) <= Math.abs(e.deltaY))) return;
-      e.preventDefault();
-      clearTimeout(idle);
-      idle = setTimeout(() => { distance = 0; advanced = false; }, 180);
-      if (advanced) return;
-      distance += x * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? area.clientWidth : 1);
-      if (Math.abs(distance) >= 40) {
-        advanced = true;
-        move(Math.sign(distance));
-      }
-    }, { passive: false });
-  }
-
-  swipe(document.querySelector(".week-stack"), stepWeek);
-  swipe(document.querySelector(".universes"), direction => {
-    const next = scopes[scopes.findIndex(btn => btn.dataset.scope === scope) + direction];
-    if (!next || (next.dataset.scope === "自选" && !saved.size)) return false;
-    switchScope(next.dataset.scope);
-    return true;
   });
   group.addEventListener("change", filterRows);
   query.addEventListener("input", filterRows);
