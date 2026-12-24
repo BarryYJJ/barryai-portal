@@ -1453,6 +1453,16 @@ html[data-theme="dark"] img { background:white; border-radius:3px; padding:2px }
   .site-header .icon-text-button { display:none }
   .universes button { font-size:11px }
 }
+.week-stack, .universes {
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  overflow: clip;
+}
+.week-stack img { -webkit-user-drag: none }
+.dragging, .dragging * { cursor: grabbing !important }
 </style>
 </head>
 <body data-default-month="2027-01" data-default-week="2027-01-04">
@@ -3380,19 +3390,16 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     }
   });
 
-  previousWeekButton.addEventListener("click", () => {
-    if (weekIndex > 0) {
-      weekIndex -= 1;
-      renderWeek();
-    }
-  });
+  function stepWeek(direction) {
+    const next = weekIndex + direction;
+    if (next < 0 || next >= weekData.length) return false;
+    weekIndex = next;
+    renderWeek();
+    return true;
+  }
 
-  nextWeekButton.addEventListener("click", () => {
-    if (weekIndex < weekData.length - 1) {
-      weekIndex += 1;
-      renderWeek();
-    }
-  });
+  previousWeekButton.addEventListener("click", () => stepWeek(-1));
+  nextWeekButton.addEventListener("click", () => stepWeek(1));
 
   viewTabs.forEach((tab) => {
     tab.addEventListener("click", () => showView(tab.dataset.viewTarget));
@@ -3547,6 +3554,81 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   scopes.forEach(btn => btn.onclick = () => {
     if (btn.dataset.scope === "自选" && !saved.size) choose();
     else switchScope(btn.dataset.scope);
+  });
+  function swipe(area, step) {
+    let start, blockClick = false;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function move(direction) {
+      if (step(direction) && !motion.matches) {
+        const target = area.querySelector(".week-panel:not([hidden]), [aria-pressed=true]");
+        target?.animate([{ transform: "translateX(" + direction * 16 + "px)", opacity: .7 },
+          { transform: "translateX(0)", opacity: 1 }], { duration: 180, easing: "ease-out" });
+      }
+    }
+    area.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      blockClick = false;
+      start = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    area.addEventListener("pointermove", e => {
+      if (!start || start.id !== e.pointerId) return;
+      const dx = Math.abs(e.clientX - start.x);
+      const dy = Math.abs(e.clientY - start.y);
+      if (!blockClick && dy > 8 && dy >= dx) { start = null; return; }
+      if (!blockClick && dx > 8 && dx > dy * 1.25) {
+        blockClick = true;
+        area.setPointerCapture(e.pointerId);
+        area.classList.add("dragging");
+      }
+    });
+    function finish(e) {
+      if (!start || start.id !== e.pointerId) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      start = null;
+      area.classList.remove("dragging");
+      if (e.type === "pointerup" && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        blockClick = true;
+        move(-Math.sign(dx));
+      }
+    }
+    area.addEventListener("pointerup", finish);
+    area.addEventListener("pointercancel", finish);
+    area.addEventListener("lostpointercapture", e => {
+      // Touch transfers implicit capture from a child button to the swipe area.
+      if (e.target === area) finish(e);
+    });
+    area.addEventListener("click", e => {
+      if (blockClick && e.detail) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      blockClick = false;
+    }, true);
+    // A trackpad gesture emits many momentum events. Advance only once per burst.
+    let distance = 0, advanced = false, idle;
+    area.addEventListener("wheel", e => {
+      if (e.ctrlKey) return;
+      const x = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (!x || (!e.shiftKey && Math.abs(x) <= Math.abs(e.deltaY))) return;
+      e.preventDefault();
+      clearTimeout(idle);
+      idle = setTimeout(() => { distance = 0; advanced = false; }, 180);
+      if (advanced) return;
+      distance += x * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? area.clientWidth : 1);
+      if (Math.abs(distance) >= 40) {
+        advanced = true;
+        move(Math.sign(distance));
+      }
+    }, { passive: false });
+  }
+
+  swipe(document.querySelector(".week-stack"), stepWeek);
+  swipe(document.querySelector(".universes"), direction => {
+    const next = scopes[scopes.findIndex(btn => btn.dataset.scope === scope) + direction];
+    if (!next || (next.dataset.scope === "自选" && !saved.size)) return false;
+    switchScope(next.dataset.scope);
+    return true;
   });
   group.addEventListener("change", filterRows);
   query.addEventListener("input", filterRows);
