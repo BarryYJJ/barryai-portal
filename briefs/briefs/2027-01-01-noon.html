@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="scroll-behavior: smooth;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027-01-01 午间 AI 简报</title>
+<style>
+::selection { background: #d97757; color: #fff; }
+  /* Montserrat（拉丁变量字重 100–900，自托管，仅 latin 子集）；中文自然回落 PingFang SC */
+  @font-face {
+    font-family: "Montserrat";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../assets/fonts/montserrat-latin-variable.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Montserrat", "PingFang SC", -apple-system, BlinkMacSystemFont,
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    max-width: 880px; margin: 0 auto; padding: 40px 28px;
+    color: #1f2933; line-height: 1.7; background: #f7f8fa;
+    position: relative;
+  }
+  .corner-meta {
+    position: absolute;
+    top: 28px; right: 28px;
+    text-align: right;
+    font-size: 10.5px;
+    color: #9aa5b1;
+    line-height: 1.6;
+    letter-spacing: 0.2px;
+  }
+  .corner-meta .brand {
+    font-weight: 600;
+    color: #5e6b78;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .corner-meta { top: 14px; right: 12px; font-size: 9px; }
+    .corner-meta .brand { font-size: 9.5px; }
+  }
+  header {
+    border-bottom: 3px solid #1f6feb;
+    padding-bottom: 20px; margin-bottom: 28px;
+  }
+  header .kicker {
+    color: #1f6feb;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #5e6b78;
+    letter-spacing: 1px;
+  }
+  .meta { color: #5e6b78; font-size: 14px; }
+  .meta strong { color: #1f6feb; font-weight: 600; }
+
+  .tldr {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border-left: 4px solid #1f6feb;
+    border-radius: 10px;
+    padding: 20px 26px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .tldr h2 {
+    margin: 0 0 12px; font-size: 13px;
+    color: #1e40af; text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 700;
+  }
+  .tldr ul {
+    margin: 0; padding-left: 20px;
+    font-size: 15px; color: #1f2933;
+    line-height: 1.75;
+  }
+  .tldr li { margin-bottom: 6px; }
+  .tldr li::marker { color: #1f6feb; }
+  .tldr-hint {
+    font-size: 11px; color: #5e6b78;
+    font-weight: 400; text-transform: none;
+    letter-spacing: 0; margin-left: 4px;
+  }
+  .tldr-jump {
+    color: inherit; text-decoration: none;
+    border-bottom: 1px dashed rgba(31, 111, 235, 0.35);
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .tldr-jump:hover {
+    color: #1f6feb;
+    border-bottom-color: #1f6feb;
+    border-bottom-style: solid;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #ffffff; border-radius: 10px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h3 {
+    margin: 0 0 14px; font-size: 13px; color: #5e6b78;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; font-size: 14px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: #5e6b78; }
+  .stat-row .value {
+    font-weight: 600; color: #1a1a1a; font-variant-numeric: tabular-nums;
+  }
+  .stat-row .value.hi { color: #1f6feb; }
+
+  .hot-kw { margin-top: 2px; }
+  .hot-kw-chart {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .hot-kw-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .hot-kw-row .kw-name {
+    color: #5e6b78; font-weight: 500;
+    text-align: right;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hot-kw-row .bar-track {
+    background: #fef3e2; border-radius: 4px;
+    height: 14px; overflow: hidden; position: relative;
+  }
+  .hot-kw-row .bar-fill {
+    background: linear-gradient(90deg, #fb923c, #ea580c);
+    height: 100%; border-radius: 4px;
+    min-width: 2px;
+  }
+  .hot-kw-row .kw-count {
+    color: #c2410c; font-weight: 700;
+    text-align: left; font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topics-section h2 {
+    margin: 8px 0 16px; font-size: 18px; color: #1a1a1a;
+    border-left: 3px solid #1f6feb; padding-left: 12px;
+  }
+  .topic {
+    background: white; padding: 22px 24px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 14px;
+    border-left: 4px solid #1f6feb;
+    scroll-margin-top: 20px;
+  }
+  .topic:target {
+    box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.25);
+    animation: t-flash 1.6s ease-out;
+  }
+  @keyframes t-flash {
+    0%   { background: #ebf3ff; }
+    100% { background: white; }
+  }
+  .topic-meta {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: #5e6b78; margin-bottom: 10px;
+  }
+  .topic-meta .author { font-weight: 600; color: #1a1a1a; }
+  .topic-meta .source {
+    color: #1f6feb; font-size: 12px;
+    background: #ebf3ff; padding: 2px 8px; border-radius: 4px;
+  }
+  .topic-title {
+    font-size: 17px; font-weight: 600; color: #1a1a1a;
+    margin: 6px 0 12px; line-height: 1.45;
+  }
+  .topic-content {
+    white-space: pre-wrap; word-wrap: break-word;
+    font-size: 15px; color: #2d3748;
+  }
+  .topic-content mark, .topic-title mark {
+    background: linear-gradient(transparent 55%, #fde68a 55%);
+    color: inherit; padding: 0 1px;
+    font-weight: 600;
+  }
+  .topic-foot {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed #e5e7eb;
+    display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .kw-tags { flex: 1; min-width: 0; }
+  .kw-tag {
+    display: inline-block; background: #fff4e5; color: #c2410c;
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; margin: 2px 4px 2px 0;
+    font-weight: 500;
+  }
+  .origin-link {
+    font-size: 12px; color: #1f6feb; text-decoration: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .origin-link:hover { text-decoration: underline; }
+  .empty {
+    background: white; padding: 70px 40px; text-align: center;
+    color: #5e6b78; border-radius: 10px; font-size: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .empty .icon { font-size: 42px; margin-bottom: 14px; opacity: 0.35; }
+  footer {
+    margin-top: 50px; padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+    color: #9aa5b1; font-size: 12px; text-align: center; line-height: 1.6;
+  }
+  @media (max-width: 640px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    body { padding: 24px 16px; }
+  }
+  @media print {
+    body { background: white; max-width: none; padding: 20px; font-size: 12px; }
+    .topic, .summary-grid .card, .empty { box-shadow: none; border: 1px solid #e5e7eb; }
+    .topic { page-break-inside: avoid; }
+  }
+  /* Barry RS 首页标识：48px 方块，蓝底 + 1px 白色内描边，点击回主站首页 */
+  .barry-rs-home { display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+    width:48px; height:48px; flex:none; background:#1B34E8; color:#fff; text-decoration:none;
+    box-shadow:inset 0 0 0 1px #fff; line-height:1; border-radius:2px;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .barry-rs-home:hover { box-shadow:inset 0 0 0 2px #fff; }
+  .barry-rs-home .brs-top { font-size:8px; font-weight:600; letter-spacing:0.12em; text-indent:0.12em; }
+  .barry-rs-home .brs-bot { font-size:18px; font-weight:800; letter-spacing:0.04em; margin-top:3px; }
+  header .barry-rs-home { margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="corner-meta">
+  <div class="brand">from BarryYJJ &nbsp;|&nbsp; 🌋 Token燃烧</div>
+  <div>v4.3 &nbsp;·&nbsp; 2027-01-01 14:30:31</div>
+  <div>仅供研究参考 &nbsp;·&nbsp; 不构成投资建议</div>
+</div>
+<header>
+  <a class="barry-rs-home" href="https://barryai.cn/" aria-label="返回 Barry RS 首页" title="返回 Barry RS 首页"><span class="brs-top" aria-hidden="true">BARRY</span><span class="brs-bot" aria-hidden="true">RS</span></a>
+  <div class="kicker">现在在交易什么</div>
+  <h1>2027-01-01 午间 AI 简报</h1>
+  <div class="meta">
+    覆盖时段 <strong>2027-01-01 10:00</strong> &nbsp;→&nbsp; <strong>2027-01-01 14:30</strong>
+  </div>
+</header>
+
+<div class="summary-grid">
+  <div class="card">
+    <h3>本期数据</h3>
+    <div class="stat-row"><span class="label">扫描帖数</span><span class="value">63</span></div>
+    <div class="stat-row"><span class="label">AI 命中</span><span class="value hi">28 条</span></div>
+    <div class="stat-row"><span class="label">市场信息AI含量</span><span class="value">44.4%</span></div>
+    <div class="stat-row"><span class="label">时间窗</span><span class="value">4 小时</span></div>
+
+  </div>
+  <div class="card">
+    <h3>今日热词 Top 8</h3>
+    <div class="hot-kw"><div class="hot-kw-chart"><div class="hot-kw-row"><span class="kw-name">AI</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="kw-count">9</span></div><div class="hot-kw-row"><span class="kw-name">算力</span><div class="bar-track"><div class="bar-fill" style="width:89%"></div></div><span class="kw-count">8</span></div><div class="hot-kw-row"><span class="kw-name">苹果</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">PCB</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">大模型</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">AI应用</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">英伟达</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">3</span></div><div class="hot-kw-row"><span class="kw-name">人工智能</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="kw-count">3</span></div></div></div>
+  </div>
+</div>
+
+<div class="tldr">
+  <h2>今日要点 <span class="tldr-hint">· 点击跳到原帖</span></h2>
+  <ul><li><a class="tldr-jump" href="#t-22258145528581521">国产算力超节点开始“拿大单说话”：据摘录，胜蓝股份中标22.7亿元高速背板连接器项目，2027年连接与交换环节有望放量</a></li><li><a class="tldr-jump" href="#t-14425812245221212">AI硬件下一桌可能轮到CPU：SemiAnalysis看好AMD第六代EPYC Venice，2027年正面争夺英伟达Vera与英特尔的市场</a></li><li><a class="tldr-jump" href="#t-22258145528881111">特斯拉Optimus从“走两步”卷到踢球、搬沙发，研报押注软硬件协同推动2027年工厂等场景落地</a></li><li><a class="tldr-jump" href="#t-22258145528581851">机器人想进厂，先补“见识”：研报估算高质量真实数据供需缺口约90%，数采设备、视觉及触觉感知有望先卖铲子先收钱</a></li><li><a class="tldr-jump" href="#t-55521842251125224">兴森科技的AI账本看载板：2027年mSAP收入目标超20亿元、ABF收入预期约6亿元，利润能否起飞还得看良率爬坡</a></li><li><a class="tldr-jump" href="#t-55521842252488584">算力扩张卷到最后得先找插座：美国沙弗电厂业主签下约4GW数据中心供电协议，亚马逊、谷歌、微软的AI扩张正受电力约束</a></li></ul>
+</div>
+
+<div class="topics-section">
+  <h2>命中内容（按时间倒序）</h2>
+  <div class="topic" id="t-22258145528881111">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 13:03 · 👁 237</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华泰机械】Optimus有望...</div>
+  <div class="topic-content">【华泰机械】Optimus有望成为具身时代的<mark>苹果</mark>，2027年我们将迎来GPT4与IPhone4交汇的时刻0101
+
+[烟花]结论：V3视频展示了目前全球S1/S0+硬件协同优化后的最高水平，我们看到了具身时代<mark>苹果</mark>的雏形。今年#机器人进展=Harness进步*基模进步*S0与硬件协同的进步，机器人的场景爆量指日可待。
+
+[福]新年之日，T展示1v1足球（带球、穿裆、射门）+两台协同抬沙发+货架分拣与自修正+跨进Cybercab——全身动态控制+自我修正+场景泛化+双机协同，全程自主端侧运行、无遥操、纯机载视觉、无外部传感器。基于T自研的硬件与S0/S1，#机器人已经能够实现控球而非触球，说明其已经解决端侧实时推理与控制难题。随着今年RUA架构的进步与Grok能力的提高，Optimus工厂/建筑/危险场景有望实现应用。
+
+[烟花]凭借供应链过去3年的迭代，T的硬件已经全球领先，结合本次展示的S0/S1水平，Optimus如同<mark>苹果</mark>一样展现了全栈软硬件一体化的实力，机器人的GPT4时代也即将来临，场景应用即将打开。落实到投资我们建议两大主线，#加入非线性发展的大脑的载体，机器人本体；#或者加入只能线性发展且无法被加速的瓶颈环节。
+
+杨云逍/王自/朱</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">苹果</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258145528881111" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842251125224">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:55 · 👁 228</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">兴森科技：短期看mSAP<mark>光模块</mark>...</div>
+  <div class="topic-content">兴森科技：短期看mSAP<mark>光模块</mark>订单及BT载板扩产，中期看ABF载板国产替代和客户突破
+
+☀️ 核心观点：兴森科技受益于<mark>PCB</mark>载板化、模块化趋势，形成mSAP、BT载板、ABF载板三大增长业务。2027年公司营收预测 130亿元以上，净利润目标15亿元以上，ABF良率及产能爬坡是最大业绩变量。
+
+✨ mSAP业务：2027年收入有望翻倍达到20亿，NPO打开新空间。 2026年北京基地mSAP收入预计超过10亿元，主要用于800G、1.6T<mark>光模块</mark>，后续800G比例逐渐减小。2027年收入目标20亿元以上，目前净利率约15%，未来合理净利率约30%。
+
+✨ BT载板：2027年收入目标30亿元，长鑫成为第一大客户。 当前BT载板年收入约25亿元，广州、珠海合计已有5万平方米产能，扩产后预计2027年下半年达到7万平方米。长鑫占出货量约30%，已超过<mark>三星</mark>成为第一大客户。2027年收入目标30亿元以上，净利率目标20%，后续拓展TI、<mark>美光</mark>等客户。
+
+✨ ABF载板：国产替代核心增量，2027年进入放量期。预计2027年一季度实现大客户订单突破、二季度开始放量，全年收入预期约6亿元。广州一号工程2万平米产能，广州三号工厂预计2027年底有2万平方米产能，明年底预计合计4万平米产能，28年继续启动四号工程新产能建设。
+
+✨ ABF供需：缺货有望持续至2029年以后。** <mark>AI芯片</mark>载板面积更大、层数更高，产能消耗显著增加。相同增层板产能下，生产高阶<mark>GPU</mark>/CPU载板的芯片产出能力仅为普通载板的约1/25。海外扩产从建设到客户认证通常需要约20个月，最快要28年下半年完成，短期供给难以快速增加，行业供需紧张有望延续。高端设备、ABF膜仍是核心瓶颈。
+
+✨ 扩产规划：未来三年计划投资约200亿元。 公司围绕ABF载板、高阶HDI及模块化方向扩产，预计每年资本开支60—70亿元。1万平方米ABF载板产能对应投资约30亿元，扩产受到Stepper曝光机、激光钻孔机等高端设备交期限制。资金主要来自自有资金、银行项目贷及客户预付款。
+
+✨ 业绩预期：2027年净利润目标15亿元。公司2026年营收目标接近100亿元，业绩7.7亿。2027年营收目标130亿元以上，同比增长约30%，27年净利润目标15亿元，PE给予30X，27年目标市值450亿；28年ABF载板放量，预测目标市值1200亿+，继续推荐！</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI芯片</span><span class="kw-tag">光模块</span><span class="kw-tag">PCB</span><span class="kw-tag">GPU</span><span class="kw-tag">三星</span><span class="kw-tag">美光</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842251125224" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842251122414">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:54 · 👁 228</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【申万TMT+制造】速腾聚创简...</div>
+  <div class="topic-content">【申万TMT+制造】速腾聚创简评：发布空间相机SC1，抢先切入硅谷<mark>AI</mark>供应链
+
+🔥12月30日，公司正式发布原生RGB-D空间相机SC1（体积小+高精度+低功耗），搭载自研大面阵SPAD-SoC芯片，机身仅鸡蛋大小。产品覆盖第一视角数据采集、无标记全身动捕、三维空间重建及机器人本体感知等场景，有望显著降低高质量三维数据采集成本及部署门槛。
+
+🔥空间相机业务看点：1）抢先切入硅谷<mark>AI</mark>供应链，数采需求有望先于机器人本体放量。据公开报道，硅谷多家顶尖<mark>AI</mark>企业、北美头部<mark>大模型</mark>公司及全球领先人形机器人厂商已有空间相机下单；2）此前已与BitRobot达成战略合作，发布100小时真实场景第一视角数据集；3）于26Q3开启小批量交付，预计27年实现规模量产。
+
+🔥具身智能零部件方面，公司维持27年机器人眼（空间相机）、皮肤（触觉传感器）、肌肉（关节模组）超1亿收入目标，毛利率预计超过40%。
+
+🔥看好公司从激光雷达供应商向物理<mark>AI</mark>核心感知及零部件平台型企业演进，后续催化关注：1）1月6-9日CES期间，公司将展示SC1并公布合作伙伴；2）空间相机规模化订单落地，关注物理<mark>AI</mark>数采需求；3）割草机器人、无人配送及Robotaxi激光雷达持续放量；4）车载产品涨价及自研芯片成本优势释放，推动整体盈利能力改善。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">大模型</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842251122414" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258145528855482">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:54 · 👁 226</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🔥岁序更替，科技依然波澜壮阔
+...</div>
+  <div class="topic-content">🔥岁序更替，科技依然波澜壮阔
+
+回望2026年，我们凭借「<mark>AI</mark>一体两翼」的策略在上半年成功推荐了<mark>PCB</mark>/光/ODM主体，CCL/<mark>电子布</mark>/MLCC等涨价通胀品种，以及<mark>CPO</mark>/OCS/M10等新技术赛道，26H1无疑是前瞻、准确且充实的。6月22日从东方转战国联民生证券重新组建电子团队，又遇到行情急转直下，确实倍感压力，既有框架和经验也再一次被刷新。但我们始终深耕不辍，逆势挖掘结构性机会 ——<mark>昇腾</mark>链、网安（抗量子）、端侧<mark>AI</mark>等细分领域依然耀眼。
+
+展望 2027 年，科技策略我们写了八个字——“否极泰来/万木争春”。我们依旧坚定认为：锚定下游需求演进的方向布局，仍是来年胜率最高的投资路径。海外<mark>AI算力</mark>+半导体有望迎来“拐点”，端侧应用+新技术或是电子板块超额弹性的“胜负手”。
+
+我们强调，科技依然拥有全球最稀缺的高增长，依然还是未来国运的最关键所在。面向变幻的科技浪潮，正如我在今年转会宣言中所强调的，当前中国科技公司依然在逐步夺取全球优势产业话语权的进程当中，科技股票依然在逐步建立起具有“自我主张”的定价权的进程当中，科技分析师在未来的时代依然大有可为。
+
+2026 年资本市场篇章已然落幕，但一路心绪跌宕、百感交集。感谢各位领导、老师和朋友们2026年的悉心指导和鼎力支持[玫瑰]2027年愿与诸位继续并肩，共同见证和继续投身【中国科技大时代】的壮阔征程[加油]🇨🇳🇨🇳🇨🇳[加油]
+
+恭祝新年快乐，万事顺遂！
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI算力</span><span class="kw-tag">电子布</span><span class="kw-tag">CPO</span><span class="kw-tag">PCB</span><span class="kw-tag">昇腾</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258145528855482" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425812245522152">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:54 · 👁 225</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">互联网行业2027年投资策略—...</div>
+  <div class="topic-content">互联网行业2027年投资策略——弱预期低估值，聚焦盈利兑现与<mark>AI</mark>破局
+
+[玫瑰] 核心观点｜我们认为，互联网板块或已处于底部区域。经历2026年宏观流动性收紧与<mark>AI</mark>投入周期叠加下的深度调整，聚焦主业、高股东回报的公司股价已率先企稳。展望2027年，板块估值修复将更加依赖盈利兑现，<mark>AI</mark>则有望成为向上突破的关键。短期关注业绩确定性与股东回报，利率环境改善后推荐<mark>AI</mark>主线。
+
+[太阳] 2026年复盘｜估值与盈利双杀，板块底部特征逐步显现。截至12月24日，恒生科技指数年内累计下跌34.3%，Forward PE及EPS预期分别下修17%和21%，估值已回落至历史10%分位。我们构建<mark>AI</mark>及Non-<mark>AI</mark>市值加权指数发现，26H2以来Non-<mark>AI</mark>指数累计上涨2.6%，跑赢<mark>AI</mark>指数17.3个百分点，低<mark>AI</mark>相关度、竞争格局稳定的公司已率先企稳。
+
+[太阳] 盈利修复｜2026年靠外卖减亏，2027年看其他业务盈利回升。我们预计2026/2027年主要互联网公司经调整净利润同比增长5.4%/17.6%，其中美团、阿里及京东外卖与即时零售业务合计亏损有望持续收窄。剔除上述业务影响后，板块利润增速分别为-8.5%/+9.2%，2027年盈利修复的覆盖面有望进一步扩大。
+
+[太阳] 股东回报｜高利率环境下，充裕现金储备与持续回购分红提供安全边际。我们测算，2027年欢聚、唯品会、<mark>腾讯</mark>音乐、BOSS直聘、京东股东回报率有望分别达到14.5%、11.7%、6.9%、6.7%、5.1%。截至12月24日，快手、欢聚、满帮、京东、拼多多净现金占市值比重分别达到85%、69%、56%、53%、53%。
+
+[太阳] <mark>AI</mark>破局｜<mark>算力</mark>受限背景下，2027年国内<mark>AI</mark>产业有哪些值得关注的变化？
+
+1️⃣ <mark>算力</mark>端：海外<mark>算力</mark>获取难度提升，国内头部厂商资本开支或低于此前预期，自由现金流有望阶段性改善。关注国产芯片量产与集群交付节奏，CAPEX预期下修或成为股价催化。
+
+2️⃣ 模型端：千问、<mark>Kimi</mark>、<mark>MiniMax</mark>等国产旗舰模型交替领先，头部模型能力差距收窄。先进<mark>算力</mark>供给受限下，算法创新、数据质量提升及“国模国芯”协同有望成为模型能力突破与推理成本下降的关键。
+
+3️⃣ 应用端：<mark>AI</mark>商业化进展仍是核心矛盾。2027年办公<mark>Agent</mark>有望成为B端<mark>AI</mark>变现的核心场景，C端Personal <mark>Agent</mark>兼具订阅付费及交易变现潜力，增长弹性或更大。同时关注<mark>多模态</mark>及AI4S应用拓展，利率环境改善、推理成本下降及ARR再加速有望催化<mark>AI应用</mark>持续性行情。
+
+[太阳] 投资建议｜高利率环境下，建议关注网易、拼多多、哔哩哔哩、满帮、<mark>腾讯</mark>音乐、贝壳、携程集团、美团、赤子城科技、网易云音乐等。利率环境改善后，重点关注<mark>AI</mark>产品迭代及商业化提速带来的价值重估机会，推荐<mark>腾讯</mark>控股、<mark>阿里巴巴</mark>、快手、汇量科技等。
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">MiniMax</span><span class="kw-tag">Agent</span><span class="kw-tag">AI应用</span><span class="kw-tag">阿里巴巴</span><span class="kw-tag">Kimi</span><span class="kw-tag">多模态</span><span class="kw-tag">算力</span><span class="kw-tag">腾讯</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425812245522152" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548124458844528">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:53 · 👁 226</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">为什么国海计算机能领先、坚定、...</div>
+  <div class="topic-content">为什么国海计算机能领先、坚定、系统性推荐网络安全？
+
+✨11月19日 专题报告《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3DAI&quot; title=&quot;%E6%9F%A5%E6%89%BE%E5%9B%BE%E4%B9%A6&quot; /&gt;应用春风已至》 明确看好硬件向应用切换
+✨12月2日 专题汇报《<mark>AI</mark>安全：下一个现象级<mark>AI应用</mark>赛道》全市场首篇·框架深度
+✨12月7日 专题会议《迪普科技：<mark>AI</mark>安全战略更新》 出席：总经理邹总及<mark>AI</mark>安全技术专家
+✨12月10日 专题会议《绿盟科技：<mark>AI</mark>安全规模化落地》 出席：董秘葛总
+✨12月22日 专题交流《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D&quot; title=&quot;%E6%9F%A5%E6%89%BE%E5%9B%BE%E4%B9%A6&quot; /&gt;网宿科技：安全与CDN》 出席：董秘周总及公司安全事业部负责人、首席安全官
+✨12月22日 专题交流《&lt;e type=&quot;web&quot; href=&quot;https%3A%2F%2Fwx.zsxq.com%2Fmweb%2Fviews%2Fweread%2Fsearch.html%3Fkeyword%3D&quot; title=&quot;%E6%9F%A5%E6%89%BE%E5%9B%BE%E4%B9%A6&quot; /&gt;深信服：安全与云》 出席：董秘王总及<mark>AI</mark>安全专家
+✨其他<mark>AI</mark>安全系列交流：三六零、紫光股份…</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI应用</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548124458844528" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842251122524">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:53 · 👁 226</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">机器人：蓄势待发收官26，场景...</div>
+  <div class="topic-content">机器人：蓄势待发收官26，场景放量起航27！
+
+机器人全年先抑后扬，行业即将跨过“0-1”门槛
+1）T链历经3年正式开启本体量产：特斯拉自23年原型机开始，历经3年正式开启批量化生产，从供应商的周订单逐月起量到Frement工厂本体量产，T链正式进入“版本量产-模型训练-场景落地-新版本迭代”的正循环，V3展示将是属于optimus的“model3”时刻；
+2）机器人操作架构闭环，场景落地的范式已成：Astra模型打响<mark>Agent</mark>路线第一枪，从OAI到<mark>Anthropic</mark>，再到NV、Google等，北美大厂全面转向，此外Skydive架构+Pi1.0模型的突破持续加强RUA范式的落地可能性，机器人应用的底层逻辑突破，未来场景落地的范式已成，行业即将跨过“0-1”门槛。
+
+27年有望看到模型与本体共舞，多场景落地值得期待
+1）特斯拉“模型-硬件-场景”已闭环：1）Grok模型：新的Grok模型（Grok5）在工程基准测试中已超越所有前沿模型，<mark>多模态</mark>能力对齐<mark>GPT</mark>；2）硬件+S1模型，场景落地已经闭环：本体制造是T的核心优势，硬件理解+S1模型的持续训练，特定场景（如工厂）的optimus应用已经闭环；
+2）北美模型大厂重心转移至具身智能，助力本体应用全面开花：从 <mark>OpenAI</mark>、<mark>Anthropic</mark> 等前沿模型厂商，到<mark>英伟达</mark>、<mark>Meta</mark>、亚马逊等<mark>算力</mark>与生态巨头，均在加速布局具身基础模型与物理世界智能，模型迭代将深度赋能全行业的本体厂商，加速迈工业、物流及商业服务等多元真实场景的规模化应用落地。
+
+场景扩容，T的产品力更值得期待，明确看好t链：
+1）首选T链：轻量化龙头【福赛】，谐波龙头【斯菱】，旋转环节【新泉+凯迪+光洋】，结构件【科森】，总成【三花+拓普】，丝杠【北特+荣泰】，设备【田中】；配套供应商【铁流】；
+2）国产本体起量，推荐【上纬新材+宇树科技+杭州柯林】；
+3）模型+数采：数采【海天瑞声+均普】，触觉【福莱+汉威】</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span><span class="kw-tag">OpenAI</span><span class="kw-tag">Agent</span><span class="kw-tag">Meta</span><span class="kw-tag">多模态</span><span class="kw-tag">英伟达</span><span class="kw-tag">GPT</span><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842251122524" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842251284554">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:50 · 👁 229</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">领导您好，兴证策略首席 曹柳龙...</div>
+  <div class="topic-content">领导您好，兴证策略首席 曹柳龙 祝您元旦快乐[烟花]
+
+展望2027，我们坚信牛市2.0一定会到来——
+
+1️⃣ 核心资产牛2.0：待外部输入性风险充分释放后，国内财政大礼包有望落地，届时，我们会回归19-21的繁荣起点&amp;核心资产牛市
+2️⃣ 黄金牛2.0：明年一旦美联储重启降息（最晚下半年），黄金有望迎来第三波主升浪
+3️⃣ <mark>AI应用</mark>牛2.0：应用牛大概滞后硬件牛1-2年，28年上半年可以期待，届时，科技相关指数有望创新高，超过80%的个股也能“解套”</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI应用</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842251284554" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548124458412848">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:48 · 👁 231</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【申万TMT】PQC再催化20...</div>
+  <div class="topic-content">【申万TMT】PQC再催化20261231：美国NIST将部分公钥算法禁用时间提前8年，密码体系升级需求有望加速释放
+
+[太阳] 美国五部门明确PQC优先迁移清单！ 当地时间12月30日，美国国家标准与技术研究院（NIST）等五部门发布联合声明，明确需优先推进抗量子迁移的密码算法。NIST官网同步发布新版密码算法迁移时间表，取代今年10月发布的IR 8547等文件中的相关迁移指引。
+
+[玫瑰] 部分传统密码算法过渡期仅剩一年！ 对比10月旧版时间表，本轮迁移节奏显著提速：
+1）即日起，P-256、Ed25519等小于384位的椭圆曲线进入弃用阶段。
+2）2027年底后，上述算法不得再单独用于生成新签名或建立新密钥，较原计划提前8年，保留历史数据相关用途。
+3）2028年底后，RSA、P-384等其他易受量子攻击的公钥算法进入弃用阶段。
+4）2032年底后，计划普遍禁用易受量子攻击的公钥算法，较原计划提前3年。
+
+[庆祝] PQC迁移窗口大幅收窄，2027年有望成为密码改造需求加速释放的一年。 从12月初美国多部门呼吁加速迁移，到本次正式前移禁用期限，不到一个月政策催化持续升级。考虑到密码系统改造涉及资产盘点、产品适配、兼容性测试及认证等多个环节，实际采购需求有望进一步前置，重点看好密码机、安全芯片、PKI证书体系、密钥管理及VPN网关升级需求。
+
+<mark>AI</mark>+网安：网宿科技、深信服、绿盟科技、天融信、启明星辰、奇安信、海量数据、卓易信息、三六零、艾融软件
+<mark>AI</mark>安全模型：<mark>智谱</mark>、<mark>MiniMax</mark>
+密码：三未信安、吉大正元、格尔软件
+量子：国盾量子、国仪公司、科大国创、频准激光、中科仪
+交换机：紫光股份、锐捷网络
+
+-------------
+261228  工农建拟上调27年网安预算10%-15%，预算端兑现启动！
+261227  银企直联接口遇袭，网安行业有望价值重估
+10月起 申万5篇 <mark>AI</mark>安全+量子报告
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">MiniMax</span><span class="kw-tag">智谱</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548124458412848" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258145528581851">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:46 · 👁 234</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🤖【国金具身】市场终于开始重新...</div>
+  <div class="topic-content">🤖【国金具身】市场终于开始重新定价设备! 从数据到设备，我们耐心陪伴产业，从纯投资者进化到产业可信伙伴
+
+我们团队领先市场提示数采及设备环节投资机会：从OAI等头部厂商模型能力持续突破，到T链量产逐步推进。我们认为，机器人产业正迎来数据需求与产能建设的双重拐点，继续看好数据及设备两大兼具产业空间与业绩兑现潜力的环节。
+
+数据：物理<mark>AI</mark>的最大短板_数据军备竞赛加速。
+
+根据我们此前数采专题研究，具身智能基础模型迎来类似<mark>GPT</mark>-3的突破至少需要千万小时级真实数据，进一步迈向通用智能或需亿小时级数据，而报告发布时全球可用的高质量真实数据仅数十万至百万小时，供需缺口约90%。随着OAI等头部模型厂商加速布局物理<mark>AI</mark>，预计数据需求将实现数量级提升，带动真机、UMI、EGO等数采设备，以及视觉、姿态、触觉感知和数据服务需求快速增长。模型能力越接近商业化临界点，高质量数据的稀缺性越突出。
+
+设备：量产周期下的先行环节_关注业绩、空间双属性。
+
+随着T链迈入量产阶段，若远期产能建设由百万台向千万台迈进，丝杠、减速器、电机等核心零部件产能亦需持续扩张，带动滚齿机、车齿机、磨床、绕线机等设备需求释放。区别于零部件随整机出货兑现业绩，设备采购、到厂调试及产线验证均需前置，设备端有望率先受益于本轮扩产周期。同时，零部件精度、良率及生产效率要求不断提升，也将进一步打开高端设备的增量市场。
+
+投资建议：锐度来自卡点，持续看好设备+数据产业链
+
+（1）设备和齿轮：关注车滚齿（宁波东力，浙海德曼）、磨床（华辰、天创等）、空心杯绕线（田中精机）等，优质谐波等齿轮和丝杠制造龙头（精锻科技、双环传动、恒立液压、五洲新春、金沃股份、中鼎等）；
+
+（2）数据：关注数采设备和传感器公司（奥比中光、日盈电子、新泉股份、福莱新材等）；
+
+☎️联系人：陈传鸿/宋源峰/张小勇
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">GPT</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258145528581851" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258145528581521">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:46 · 👁 197</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【中信通信】坚定看好国产<mark>算力</mark>超...</div>
+  <div class="topic-content">【中信通信】坚定看好国产<mark>算力</mark>超节点
+
+26年最后一天，胜蓝股份公告中标高速背板连接器22.7亿元。我们判断27年将是国产<mark>算力</mark>超节点大放量之年！也是国产<mark>算力</mark>核心中军业绩爆发之年！
+
+中信通信团队近两个月以来，详细梳理了超节点连接环节的核心公司：
+高速线模组：华丰科技+胜蓝股份
+高速线缆及发泡材料：兆龙互联+神宇股份+永和股份
+交换芯片和<mark>PCIE</mark> Switch：盛科通信+万通发展
+交换机：紫光股份+锐捷网络
+
+欢迎各位领导与我们持续交流国产<mark>算力</mark>，27年中信通信团队持续为各位领导提供前瞻且深入的研究，祝大家新年快乐
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">PCIe</span><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258145528581521" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842251211284">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:40 · 👁 199</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">2026年我们的每一次推荐都领...</div>
+  <div class="topic-content">2026年我们的每一次推荐都领先且坚定，个股优选——【<mark>海康</mark>威视、网宿科技、嘉立创、乐鑫科技、三未信安】我们无论下跌上涨都敢重点推荐
+
+3月 产假回来紧盯<mark>大模型</mark>商业化趋势，<mark>大模型</mark>商业化周报已经到了第39期。
+
+4月 首推物理<mark>AI</mark>，在车展上看到<mark>AI</mark>向物理世界的延伸
+
+7月 首推网络安全，从Cloudflare发现网宿科技的投资机遇。
+
+10月 首推端侧<mark>AI</mark>，我们看好万众创新、百花齐放
+
+10月后，个股优选——<mark>海康</mark>威视、网宿科技、嘉立创、乐鑫科技、三未信安，我们无论下跌上涨都敢重点推荐。
+
+2027年，希望继续用领先的产业研究来创造价值
+您的支持是我们前进的动力！</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">大模型</span><span class="kw-tag">海康</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842251211284" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258145528554882">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:36 · 👁 181</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">玻纤周度数据更新（202612...</div>
+  <div class="topic-content">玻纤周度数据更新（20261231）
+
+🔵粗纱价格稳定延续，电子纱及布价格暂稳、低高端需求存分化
+
+1️⃣粗纱：本周2400tex缠绕直接纱均价为3550元/吨，周环比持平，年同比+1.1%，年初以来均价同比+0.9%。
+
+2️⃣电子纱：本周G75电子纱均价为3.13万元/吨，周环比持平，年同比+233.3%；E225/D450电子纱均价为7.95/16.75万元/吨，周环比均持平。
+
+3️⃣<mark>电子布</mark>：本周7628<mark>电子布</mark>均价为15.7元/米，周环比持平，年同比+244.0%；2116/1008<mark>电子布</mark>均价为22.7/23.5元/米，周环比均持平。
+
+4️⃣截至2026/12/31，国内池窑厂总产能为1038.0万吨/年，月环比-0.4%，年同比+8.5%；在产产能为932.4万吨/年，月环比-0.4%，年同比+8.5%；其中电子纱在产产能为128.1万吨/年，月环比-3.0%，年同比+8.5%。
+⭐12月以来产线变动：山东玻纤格赛博2线配方调整，电子纱年产能8万缩至4万吨。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">电子布</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258145528554882" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425812245221212">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:35 · 👁 183</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【SemiAnalysis预测...</div>
+  <div class="topic-content">【SemiAnalysis预测下一个<mark>AI</mark>硬件战场：<mark>AMD</mark>将成为CPU领域主导玩家】财联社12月31日电，SemiAnalysis在年终特刊做出了新的展望，认为明年<mark>人工智能</mark>领域最有可能需求爆发的环节是中央处理器（CPU），而<mark>AMD</mark>的下一代EPYC芯片将超越<mark>英伟达</mark>和<mark>英特尔</mark>的产品。该机构分析师Sagar Kumathe认为，<mark>AMD</mark>的第六代EPYC处理器（代号Venice）有望占据市场主导地位，其将与<mark>英伟达</mark>的<mark>Vera</mark>和<mark>英特尔</mark>即将推出的Diamond Rapids直接展开竞争。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span><span class="kw-tag">Vera</span><span class="kw-tag">英伟达</span><span class="kw-tag">英特尔</span><span class="kw-tag">AMD</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425812245221212" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842251225814">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:35 · 👁 187</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">这一年，榜单换得比翻书还快：
+...</div>
+  <div class="topic-content">这一年，榜单换得比翻书还快：
+1 月金银，
+2 月钨和小金属，
+3 月电力接棒，
+5、6 月<mark>算力</mark>、玻纤、电极箔，
+7 月<mark>覆铜板</mark>和培育钻石，
+9、10 月轮到药和传媒，
+11、12 月又回到<mark>华为</mark><mark>算力</mark>和网安。
+
+有人抓到了，有人只看了个热闹。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">覆铜板</span><span class="kw-tag">算力</span><span class="kw-tag">华为</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842251225814" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-22258145525155151">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:09 · 👁 246</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">2027 年预测：马斯克将放弃...</div>
+  <div class="topic-content">2027 年预测：马斯克将放弃前沿<mark>人工智能</mark>
+SpaceX 可以放弃自己的模型，仍然可以通过出售计算能力获利。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/22258145525155151" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842252488584">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:08 · 👁 234</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【兴证通信】<mark>AI</mark>日报20261...</div>
+  <div class="topic-content">【兴证通信】<mark>AI</mark>日报20261231
+
+⭕<mark>AI</mark>行业新闻：
+
+✨中国电信星辰<mark>AGI</mark>实验室开源2850亿参数语义<mark>大模型</mark>Xing4.1-Flash，采用稀疏<mark>MoE</mark>架构、单次激活170亿，原生支持100万Token上下文，使用8192张<mark>昇腾</mark>910C芯片与国产MindSpore框架训练，权重以Apache-2.0许可发布，主打<mark>智能体</mark>与编程场景，国产<mark>算力</mark>训练<mark>大模型</mark>能力再获验证。（来源：IT之家）
+
+✨<mark>AI</mark><mark>数据中心</mark>用电激增推动美国能源部动用紧急权力，令多座原定退役燃煤电厂待命至明年3月31日，本月已有5个州6座电厂收到类似命令；其中印第安纳州沙弗电厂业主已签下约4GW<mark>数据中心</mark>供电协议，客户涵盖亚马逊、<mark>谷歌</mark>与<mark>微软</mark>，电力供给正成为<mark>算力</mark>扩张关键约束。（来源：IT之家）
+
+✨工信部发布《2026年1—11月电子信息制造业运行情况》，规上电子信息制造业营收18.8万亿元、同比增长21.8%，利润总额12762亿元、同比增长1.03倍，增加值同比增长16.8%；集成电路产量5508亿块、同比增长22.2%，出口交货值同比增长10.2%，<mark>AI</mark>与<mark>算力</mark>需求拉动行业利润翻倍。（来源：IT之家）
+
+本信息仅为公开资料整理，不涉及研究观点和投资建议。
+————————————
+许梓豪/陈光毅/王灵境/张新伟</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">数据中心</span><span class="kw-tag">大模型</span><span class="kw-tag">智能体</span><span class="kw-tag">AGI</span><span class="kw-tag">MoE</span><span class="kw-tag">算力</span><span class="kw-tag">谷歌</span><span class="kw-tag">微软</span><span class="kw-tag">昇腾</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842252488584" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842252485224">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:05 · 👁 247</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">美国联邦通信委员会批准第二批太...</div>
+  <div class="topic-content">美国联邦通信委员会批准第二批太空<mark>数据中心</mark></div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">数据中心</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842252485224" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425812242185812">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:05 · 👁 250</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">2027 年预测：Anthro...</div>
+  <div class="topic-content">2027 年预测：<mark>Anthropic</mark> 将失去一位联合创始人</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Anthropic</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425812242185812" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425812242185182">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:05 · 👁 252</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title"><mark>英伟达</mark>支持的初创公司获得 FC...</div>
+  <div class="topic-content"><mark>英伟达</mark>支持的初创公司获得 FCC 批准，建设轨道<mark>数据中心</mark>
+
+美国联邦通信委员会第二次批准了轨道<mark>数据中心</mark>网络项目，授权<mark>英伟达</mark>公司支持的 Starcloud 公司运营多达 88,000 颗卫星。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">数据中心</span><span class="kw-tag">英伟达</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425812242185182" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425812242118822">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:02 · 👁 259</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🔥【重要】机器人点评：特斯拉机...</div>
+  <div class="topic-content">🔥【重要】机器人点评：特斯拉机器人V3发布，泛化能力突出，灵巧手进步巨大，利好T链【浙商新兴产业吴婷婷/钟凯锋团队】20270101
+ 
+🤞【事件】特斯拉 12 月 31 日发布 Optimus Gen3 演示视频，展示机器人户外自主踢球对抗、双机协同搬运沙发、地面拾取（保留抓取失误后自主重试）、货架分拣等任务；#官方强调全部依靠板载相机+本地<mark>算力</mark>自主运行，无远程遥操作
+
+👉【核心变化】
+1️⃣相较于前代偏向静态抓取，#Gen3 重点验证动态环境响应、多机协同、故障自恢复能力。踢球场景考验运动平衡、实时动态感知；
+2️⃣抓取失败重试，#是具身智能从“预设动作”走向真实世界泛化的标志性信号。
+3️⃣#灵巧手进步巨大，此次可进行取梨，提瓶，拧螺栓等相关精细操作，丝滑执行。
+ 
+👉【产业逻辑】特斯拉持续复用 FSD 视觉路线，不依赖激光雷达，把汽车端感知、<mark>算力</mark>、垂直制造能力外溢人形机器人。当前弗里蒙特产线优先用于内部数据采集与验证，对外交付仍在远期指引。
+ 
+👉利好
+1️⃣灵巧手精准驱动控制相关:空心杯电机核心公司#【峰岹科技】；
+2️⃣T链核心卡位标的[加油]
+#【新泉股份】（关节模组+覆盖件+数采手套）
+#【恒立液压】（丝杠+电机）
+#【科达利】（谐波减速器）
+#【双环传动】（行星减速器）
+#【凯迪股份】（新泉股份核心合作伙伴+机器人全产业链布局）
+#【光洋股份】（轴承+行星减速器+<mark>PCB</mark>）
+
+🌹【风险提示】演示为剪辑视频，连续任务稳定性、耐久度未知；人形商业化节奏存在持续延期风险；海外供应链定点不及预期。
+
+✌欢迎联系浙商新兴产业团队吴婷婷13472717082/钟凯锋/谢雨晨/翁雨晴#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">PCB</span><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425812242118822" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-14425812242118122">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:02 · 👁 263</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【华源机器人】#开年重磅！ 特...</div>
+  <div class="topic-content">【华源机器人】#开年重磅！ 特斯拉Optimus Gen3发布、首次全自主惊艳演示
+
+事件: 1/1凌晨，特斯拉发布时长2分39秒的实机演示和3分钟踢球视频，展示双机足球对抗、协作蹲起站立搬运、货架拣选、俯身抓取、灵巧操作、斜坡行走等动作，Optimus Gen3全自主演示首次亮相！
+
+🔺#全程自主无遥操作、仅依靠视觉及<mark>AI算力</mark>完成
+①所有任务均仅依靠机载摄像头及<mark>AI算力</mark>自主完成，足球训练中未使用外部传感器或摄像头
+②从室内到室外斜坡、起伏及泥地等环境
+
+🔺#亮点！3min双机足球动态对抗、动态感知-运动-控制闭环
+①实现双机高速奔跑、带球变向、加速进球、穿裆过人及贴身防守
+②球和对手都在动，需要持续追踪、预判、选择进攻/防守，甚至尝试穿裆。体现感知-运动-控制的实时闭环，动态平衡力、协同控制能力
+③3mi连续不中断踢足球、长程任务稳定性
+
+🔺#双机协作搬运、抓取展示自主纠错能力
+①两台Optimus协同搬运沙发，实现同步行走、下蹲放置、交换位置后重新抬起
+②通过Loco-manipulation策略，Optimus在俯身抓取地面物品失败后，自主调整站位及身体姿态，再次抓取成功并放回桌面
+
+🔺#灵巧手精细操作迭代、展示拧螺纹
+①多台Optimus同步开展货架拣选训练，抓取水果、瓶装及盒装商品并放入料盘，
+②展示手指旋拧螺纹件等精细操作
+
+🔺#OptimusAcademy推进真机训练、弗里蒙特Optimus生产线全面投产
+①通过Optimus Academy开展反复训练，从失败中学习并持续优化操作能力
+②12月弗里蒙特Optimus生产线已全面投产、目标年产能100万台，预计27Q4前后实现规模化生产
+
+Gen3的演示大家期待了很久，本次自主展示也完美呈现了Optimus在环境感知、运动控制、灵巧操作、自主学习等方面先进的能力，Tesla是全球唯一集模型、数据、<mark>算力</mark>、本体及强大供应链为一体的具身领先企业，共同期待Optimus在2027年迎来规模化量产及商业化验证的关键窗口！
+
+#2027年属于物理<mark>AI</mark>🧧
+
+☎️华源机器人：赵梦妮/傅雨蓉/苏霆森#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/14425812242118122" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548124454221518">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:02 · 👁 256</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">受全球对半导体需求的推动，韩国...</div>
+  <div class="topic-content">受全球对半导体需求的推动，韩国12月份出口继续保持强劲增长势头，<mark>人工智能</mark>投资热潮的势头丝毫没有减弱的迹象。</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">人工智能</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548124454221518" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548124454222548">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:01 · 👁 272</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">#模型时代# 
+特斯拉刚放出 ...</div>
+  <div class="topic-content">#模型时代# 
+特斯拉刚放出 Optimus Gen 3（擎天柱三代）实测视频，官方表示整片零遥操、只靠自带摄像头和机载 <mark>AI</mark> <mark>算力</mark>运行。
+
+1、户外纯视觉高速对抗：两台机器人在室外带坡度和泥地的草坪上，无外部动捕，全靠机载视觉完成加速、变向、穿裆和防守。步态自然到评论区争论是不是真人穿皮套，Mind Robotics 工程师 Mihir Rao 也重点肯定了它的全身控制。
+
+2、躯干与手部自由度大增撑起双机抬沙发：两台机器人同步深蹲抬起并平稳搬运整张三人位蓝沙发，对双机扭矩与步频同步要求极高。特斯拉 <mark>AI</mark> 软件副总裁 Ashok Elluswamy 补充，三代在躯干和手部大幅增加了自由度，并按大规模量产重新设计。
+
+3、一镜未剪的移动操作失手自恢复：机器人弯腰捡地上的红<mark>苹果</mark>，第一次抓空把<mark>苹果</mark>碰滚后，先停顿、转头重新锁定位置，再调整站姿稳稳抓起放回桌面。这段全程未切镜头，说明行走与抓取已并入统一策略，具备面对意外的闭环纠错能力。
+
+4、「擎天柱学院」数据飞轮与落地顺序：货架分拣背景里是一整排在 Optimus Academy 并行试错的三代真机，片尾还有灵巧手把细小销钉插进孔板的特写。特斯拉用真机失败数据反哺模型，并明确先攻制造、建筑、采矿等重体力活，再进家庭。
+
+5、货架分拣的剪辑痕迹与千次稳定率：1 分 41 秒至 2 分的货架分拣有多处硬剪，1 分 52 秒抓纸盒等镜头明显加速，工程师也直言「还有不少工作要做」。业内共识很明确：进厂拼的是连续跑上千次杂乱真实任务时压低失败率的能力。
+
+6、「踢球是看点，手才是核心」。公开专利显示，三代把执行器移入前臂，用肌腱驱动将单手自由度从约 11 个翻倍到 22 个，接下来要经受考验的是高强度连续作业一整天后的磨损与维护成本。 
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">算力</span><span class="kw-tag">苹果</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548124454222548" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-45548124454222828">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 12:01 · 👁 252</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🔥🔥🔥【中金具身智能】北美如何...</div>
+  <div class="topic-content">🔥🔥🔥【中金具身智能】北美如何陆续反应V3？20270101
+
+#1. 全自主、端侧推理成为本次发布的核心亮点。 特斯拉官方及Optimus工程师均明确强调，所有展示动作均为自主完成，无人工遥操作（No Teleop）。
+
+#2. 运动能力向室外非结构化环境拓展。 Optimus团队最初在室内受控环境开展测试，随后逐步拓展至室外斜坡、颠簸路面及泥泞环境。Optimus <mark>AI</mark>负责人Julian Ibarz确认，第二段约3分钟的1v1足球对抗视频未经剪辑，进一步展示机器人在动态环境下持续自主运行的能力。
+
+#3. 自主纠错及双机协作能力值得关注。 视频展示两台机器人协同搬运沙发、货架商品分拣、自主进入Cybercab等任务。在Optimus Academy训练场景中，机器人首次抓球失败后自主调整并成功抓取，体现其失败恢复能力。
+
+#4. 灵巧手部分展示视频实际采用慢放。 Optimus <mark>AI</mark>负责人Julian Ibarz明确指出，相关手部操作片段采用0.5倍速播放，这意味着至少在所展示的部分操作任务中，机器人已具备较快的执行速度。
+
+#5. 海外科技及产业人士高度认可V3表现。 1）科技评论人士Robert Scoble认为，特斯拉落后的观点需要重新审视；2）Optimus前触觉技术负责人认为，V3是最接近人类形态及运动表现的机器人，在敏捷性、运动流畅度、形态设计及力量方面具备显著领先优势。#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/45548124454222828" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-55521842252458284">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 11:54 · 👁 281</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">[礼物]【银河机械】Optim...</div>
+  <div class="topic-content">[礼物]【银河机械】Optimus Gen 3首秀
+
+1⃣️特斯拉发布Optimus Gen 3首支官方视频：两台机器人在帕洛阿尔托工程总部室外场地一对一踢球，并演示搬沙发、落地拾物与货架取放。官方称全程自主、无遥操作，仅依靠机载摄像头与本体<mark>算力</mark>，训练、精细控制与决策仅使用onbored传感器主要是视觉。
+
+2⃣️三点边际变化。一是从受控环境走向动态闭环，足球对抗被过掉、抓取失败后还能自行重试；二是数据飞轮首次露面，视频公开Optimus Academy，以反复试错采集真机数据；三是落点回到工厂货架取放，是通用产线动作。
+
+3⃣️最新量产节奏：2026年底周产2000，2027逐步爬坡到年底周产1万，2028达到周产2万（年产百万），2026.12股东会表示机器人业务占特斯拉长期收入80%。
+
+4⃣️T链核心标的从预期到收入落地，值得高度重视
+#丝杠：恒立液压、北特科技、浙江荣泰、新剑链（五洲、金沃）
+#减速器：NDK链（东力、金帝）、科达利、斯菱智驱、双环传动（新型减速器）
+#电机：恒立、三花、拓普、恒帅、德尔
+
+☎️欢迎交流，联系人：银河机械鲁佩
+
+#</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">算力</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/55521842252458284" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258145525421522">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 11:54 · 👁 266</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">🌸关于V3: 全身控制和泛化性...</div>
+  <div class="topic-content">🌸关于V3: 全身控制和泛化性-0101
+
+🤖事件：特斯拉发布Optimus Gen3视频，内容展示包括踢足球、协同搬运、抓取物体等多项操作。结合视频内容，个人认为，有两点值得细究：
+
+#全身控制。视频中最惊艳的是：工作人员将<mark>苹果</mark>从桌面放到地面，Optimus基于视觉识别，通过移动双腿、弯腰蹲下、操作双手等连续动作完成<mark>苹果</mark>的重新抓取（另外协同搬运沙发亦有类似效果）。#假设特斯拉只用单一模型完成这一系列操作 （以往大部分机器人是将locomotion和manipulaiton由两个模型分开接管），足以说明T的模型在#任务时延 （大脑推理到小脑操作之间的推理频率和控制频率要高度匹配）、#长时序任务 （整套动作涉及多个细分动作组合）等维度较为出色。更进一步来说，结合个人认知，这些能力来自几方面：
+
+🥇一是真机数据。全身控制在训练层面特别强调遥操的真机数据的质量（Ego等人类数据集中在上半身不适合），因此表明T今年产出的大规模机器人本体在数采上是有明显效果的。
+
+🥈二是硬件质量。要实现大脑的推理频率和小脑的控制频率匹配以及处理长任务，硬件的精度要求较高（全身各个零部件的累积误差对任务成功率影响较大，比如编码器、传感器、相机等对接触力的测量是否统一等），因此表明T在硬件维度具备较强的一致性和高精度。
+
+简而言之，按照已有信息的逻辑推演，视频展示的#全身控制能力体现了T在模型、数据、本体上较高水平。（当然，实话说，T亦并非唯一展示该能力的，<mark>谷歌</mark>在7月发布的<mark>Gemini</mark> Robotics 2亦有类似的效果，不过<mark>谷歌</mark>的只是单一本体，T在视频中展示了多本体）
+
+#泛化性。针对踢足球这一场景，个人认为最值得关注的是：复杂环境下机器人的泛化性。过往大部分机器人操作都聚焦在室内，这里的明显弊端是#所谓的过拟合太明显，即针对同一场景（光照、风速、物体）完成同一套动作的多次修正，一旦换了环境，任务成功率马上往下掉。而视频中在室外环境踢足球，足以说明在外部环境条件多变的情况下，机器人仍然能实时面对高频运动的物体并作出实时反应。#此处所体现的模型能力更为明显、泛化性达到了较高水平。
+
+‼️总体而言，个人认为，本次视频展示了较强的全身控制和泛化性这两个特点。#T模型能力较为超预期
+
+By Lsk
+
+#文字观点</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">Gemini</span><span class="kw-tag">谷歌</span><span class="kw-tag">苹果</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258145525421522" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div><div class="topic" id="t-82258145581181852">
+  <div class="topic-meta">
+    <span class="author">@基业长青 · 01-01 10:24 · 👁 391</span>
+    <span class="source">研究资料整理</span>
+  </div>
+  <div class="topic-title">【国金计算机&amp;科技】#Opti...</div>
+  <div class="topic-content">【国金计算机&amp;科技】#OptimusV3亮相_物理<mark>AI</mark>觉醒之年
+
+【1】#如何理解V3的惊艳之处？
+
+——全身运控与移动操作的融合。室外足球对抗要求机器人在自身高速运动的过程中持续完成主动视觉感知、决策与运动控制，双机协作搬运则进一步引入了负载变化与多<mark>智能体</mark>之间的动力学耦合。
+——从Locomotion到Loco-Manipulation，运动与操作在任务层面已经高度融合。值得注意的是，工程师Sahil在旁白中提到这是Optimus的“其中一个”移动操作策略，我们推测目前仍有多个Task-specific Policy并行。
+
+【2】#Optimus_Academy：Physical-RSI的特斯拉解法
+
+——Real2Sim：规模化制造能力开始参与算法优化。特斯拉已明确要求将产线实测的机械参数和制造误差反馈给仿真团队。随着量产规模扩大，特斯拉有机会用真实的工业制造数据持续校准仿真环境。
+——Sim2Real之外还有Real2Real。26Q3 Ashok已经披露了Human Data预训练+仿真强化学习+真实世界强化学习的技术思路。我们理解Academy一方面能够通过大规模真机试错持续暴露仿真环境遗漏的Corner Case，另一方面能够验证同一套Policy在不同本体上的泛化能力。
+
+【3】#Optimus依然是全球超一线全栈一体化机器人
+
+——Grok 5重回Frontier，一个潜在RUA的S2。AA指数达到60分，较Grok 4.7提升25分。从具身视角看，更值得关注的是TeslaBench，Grok 4.7到Grok 5 Beta得分从67.3%提升至84.6%，单任务平均成本从19.11美元下降至7.97美元，降幅58.3%。
+——软硬件及资源禀赋依然突出。软件端有FSD多年积累的视觉、端到端学习团队及大规模模型训练与端侧部署经验。硬件端Gen 3手部及躯干自由度进一步提升，本体与制造产线协同开发，Fremont已下线首批达到生产质量要求的机器人。
+
+风险提示：仿真与真机表现存在偏差、技能跨设备及跨场景复用不及预期、机器人量产及商业化进度不及预期。
+
+联系人：郑元昊/孙恺祈/刘高畅</div>
+  <div class="topic-foot">
+    <div class="kw-tags"><span class="kw-tag">智能体</span><span class="kw-tag">AI</span></div>
+    <a class="origin-link" href="https://wx.zsxq.com/dweb2/index/topic_detail/82258145581181852" target="_blank" rel="noopener">查看原帖 ↗</a>
+  </div>
+</div>
+</div>
+
+</body>
+</html>
