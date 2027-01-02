@@ -820,6 +820,61 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 
     .seat.me .info{max-width:43cqw}
   }
 }
+/* Reuse each table's palette in the lesson dialog. */
+dialog.private{padding:20px;width:min(570px,calc(100vw - 24px));max-height:90dvh;overscroll-behavior:contain;box-shadow:0 20px 80px #0007;text-align:left;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+dialog.private::backdrop{background:#020706ad;backdrop-filter:blur(4px)}
+dialog.pcMenu{width:min(350px,calc(100vw - 24px))}
+.private button,.private input,.private select,.private textarea{font-family:var(--f-body);box-sizing:border-box;min-width:0}
+.pcHead,.pcSend,.pcTabs,.pcChoose{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.pcHead{position:sticky;top:-20px;z-index:2;background:var(--panel);margin:-20px -20px 14px;padding:14px 20px 10px;border-bottom:1px solid var(--line)}
+.pcHead h2{font:700 21px/1.35 var(--f-display);margin:0;color:var(--ink)}
+#pcExit{font:20px/1 system-ui;padding:5px 9px}
+.private .pcOption{display:block;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);text-align:left;color:var(--ink);margin:10px 0;cursor:pointer}
+.pcOption b{font-size:16px}
+.pcOption small,.pcSend small{display:block;font:13px/1.55 var(--f-body);color:var(--muted);margin-top:3px}
+.pcOption:hover,.pcOption:focus-visible,.private textarea:focus,.private select:focus{border-color:var(--brass);outline:1px solid var(--brass)}
+.private input{width:100%;margin:5px 0}
+#pcOff{margin:2px 0 8px}
+#pcAccess{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+#pcAccess input{font-size:16px}
+#pcAccess .btn{padding:10px 12px;white-space:nowrap}
+#pcAccess small{grid-column:1/-1;color:var(--muted)}
+#pcAccess small:empty{display:none}
+.pcTabs{border-bottom:1px solid var(--line);margin:0 0 16px;justify-content:start;gap:24px}
+.pcTabs button{font-size:15px;padding:4px 0 9px;color:var(--muted);border:0;border-bottom:2px solid transparent;background:none;cursor:pointer}
+.pcTabs button[aria-pressed=true]{color:var(--brass);border-color:currentColor;font-weight:700}
+.pcChoose{display:grid;grid-template-columns:1.05fr 1fr}
+.private select,.private textarea{display:block;width:100%;border:1px solid var(--line);background:var(--room);color:var(--ink);padding:10px;border-radius:8px;font-size:14px}
+.pcSpot{background:var(--panel-2);padding:14px;margin:12px 0 18px;border-radius:10px;color:var(--muted);line-height:1.8}
+.pcSpot>div:first-child{font:600 17px/1.6 var(--f-num);color:var(--ink)}
+.pcSpot b,#pcChat b,.pcRule{color:var(--brass)}
+.private summary{cursor:pointer;color:var(--ink);font-weight:600;padding:7px 0}
+.pcSpot summary{font-size:13px;color:var(--muted);padding-bottom:0}
+.private details p{margin:5px 0;font-size:13px}
+#pcChat{line-height:1.75;font-size:15px;white-space:pre-wrap}
+#pcChat section{margin:14px 0}
+.pcMe{background:var(--panel-2);border-radius:10px 10px 0 10px;width:fit-content;max-width:90%;margin:16px 0 12px auto;padding:10px 14px;scroll-margin:70px}
+.pcRule{padding:10px 14px;border-left:3px solid var(--brass);background:var(--panel-2)}
+.pcRule>div{color:var(--ink)}
+.pcResult{border-top:1px solid var(--line);padding:5px 0;margin-bottom:12px}
+#pcAsk label{display:block;font-weight:600;font-size:15px}
+.private textarea{font-size:16px;line-height:1.5;resize:vertical;margin:8px 0;user-select:text;-webkit-user-select:text}
+.pcSend small{font-size:12px}
+:root dialog#private .btn.raise{background:var(--brass);color:var(--brass-ink);box-shadow:none;border-color:var(--brass)}
+.pcSend .btn{flex:none;padding:10px 14px}
+#pcMessage{color:var(--warn);margin-bottom:8px}
+#pcHistory{margin:6px 0 12px;color:var(--brass)}
+#pcPair{display:flex;align-items:stretch;justify-content:center;gap:9px;grid-column:1/-1;width:100%}
+#pcPair .btn{flex:1 1 0;min-width:0;max-width:190px}
+#pcOpen{color:var(--brass);border-color:var(--brass)}
+@media(max-width:480px){
+  dialog.private{padding:14px;max-height:94dvh}
+  .pcHead{top:-14px;margin:-14px -14px 12px;padding:10px 14px}
+  .pcChoose{grid-template-columns:1fr}
+  .pcChoose select{font-size:16px;padding:7px}
+  .pcSend{gap:6px}
+  .pcSend .btn{padding:10px}
+}
 </style>
 
 </head>
@@ -869,6 +924,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 
     <div class="box" data-tab="path"><h2>行动路线</h2><div class="log" id="log"></div></div>
     <div class="box hist" data-tab="review">
       <h2>牌谱</h2>
+      <button id="pcHistory" class="ghost" hidden>深度复盘 · 错题本</button>
       <p class="why" id="histcount">还没有打完的牌。</p>
       <div class="quick">
         <button class="q" id="exp20">复制最近 20 手</button>
@@ -901,9 +957,9 @@ const MODES={
   6:{label:'6 人',pos:['BTN','SB','BB','UTG','HJ','CO']},
 };
 const BOTS={
-  2:[{name:'Claude'}],
-  3:[{name:'Claude'},{name:'Ethan'}],
-  6:[{name:'Claude'},{name:'Ethan'},{name:'Oliver'},{name:'Mike'},{name:'Leo'}],
+  2:[{name:'Noah'}],
+  3:[{name:'Noah'},{name:'Ethan'}],
+  6:[{name:'Noah'},{name:'Ethan'},{name:'Oliver'},{name:'Mike'},{name:'Leo'}],
 };
 // loose: how wide it opens vs the baseline chart; agg: how often it bets/raises; call: extra margin it wants before calling; bluff: bluff frequency
 const STYLE={
@@ -1137,17 +1193,21 @@ function setMode(mode){
   S.mode=mode;S.P=makePlayers(mode);S.hand=0;S.button=0;S.bought=BUYIN;S.h=null;S.sess=newSess();S.settled=false;closeSettle();
   buildSeats();newHand();
 }
-function saveHist(){try{localStorage.setItem('hu-holdem-hist-v1',JSON.stringify(S.hist));}catch(e){}}
+function saveHist(){
+  try{localStorage.setItem('hu-holdem-hist-v1',JSON.stringify(S.hist));PC.writeError=false;}
+  catch{PC.writeError=true;}
+}
 function renderHist(){
+  $('#pcHistory').hidden=!PC.on;
   const n=S.hist.length;
-  $('#histcount').textContent=n?`已记录 ${n} 手（存在这个浏览器里，最多保留 300 手）。复制后粘贴发给 Claude 就能复盘。`:'还没有打完的牌。每打完一手会自动记下来。';
+  $('#histcount').textContent=n?`已记录 ${n} 手（存在这个浏览器里，最多保留 300 手）。${PC.on?'选择决策，和私教一起复盘。':'可复制牌谱复盘。'}`:'还没有打完的牌。每打完一手会自动记下来。';
 }
 function exportText(n){
   const list=n?S.hist.slice(-n):S.hist;
   return `德州扑克牌谱（无限注现金桌，盲注 10/20，买入 2000），共 ${list.length} 手。括号里是当时教练栏的建议。\n\n`+
     list.map(r=>{
       const head=r.players?`【第 ${r.n} 手 · ${r.mode} 人桌】`+r.players.map(p=>`${p.name}（${p.pos}）${p.cards}`).join('｜')
-        :`【第 ${r.n} 手】按钮：${r.btn}｜你：${r.you}｜Claude：${r.cl}`;
+        :`【第 ${r.n} 手】按钮：${r.btn}｜你：${r.you}｜Noah：${r.cl}`;
       return `${head}\n${r.log.join('\n')}\n结束筹码：${r.end}`;
     }).join('\n\n');
 }
@@ -1233,7 +1293,7 @@ function proceed(){
 }
 // grade your action against the coach and keep it for the review and the session summary
 function gradeDecision(adv,type,raiseTo,txt){
-  const h=S.h,ev=evaluate(adv,type,raiseTo);(h.decisions=h.decisions||[]).push({st:h.street,txt,adv,ev});
+  const h=S.h,ev=evaluate(adv,type,raiseTo);(h.decisions=h.decisions||[]).push({st:h.street,txt,adv,ev,spot:privateSpot(adv,txt)});
   const ss=S.sess;ss.g[ev.g]=(ss.g[ev.g]||0)+1;
   if(ev.g==='bad'||ev.g==='warn'){const key=(h.street?'翻牌后':'翻牌前')+' · '+ev.label.replace(/（.*?）/g,'').replace(/[：:].*$/,'');
     const m=ss.m[key]=ss.m[key]||{n:0,ex:''};m.n++;m.ex=`第 ${handNo()} 手 ${h.holes[0].map(lbl).join('')}，${STREET[h.street]} ${txt}，建议 ${adv.tip.replace(/。$/,'')}`;
@@ -1302,7 +1362,7 @@ function finish(){
     if(pre.some(a=>a.type==='raise'||(a.type==='call'&&!(i===h.bbI&&!a.faced)))) st.vpip++;
     if(pre.some(a=>a.type==='raise')) st.pfr++;
   }
-  S.hist.push({n:handNo(),mode:N(),players:S.P.map((p,i)=>({name:nameOf(i),pos:posName(i),cards:h.holes[i].map(lbl).join(' ')})),
+  S.hist.push({n:handNo(),mode:N(),...privateRecord(h),players:S.P.map((p,i)=>({name:nameOf(i),pos:posName(i),cards:h.holes[i].map(lbl).join(' ')})),
     log:h.log.slice(1).map(l=>l.t),end:`你 ${S.P[0].stack}（本场盈亏 ${fmtNet()}）`});
   if(S.hist.length>300) S.hist.splice(0,S.hist.length-300);
   saveHist();renderHist();render();
@@ -1706,7 +1766,7 @@ function tickerHTML(){
 }
 function badgeHTML(i,think){
   const h=S.h,a=h.act[i];
-  if(think&&!h.over&&!h.runningOut&&h.toAct===i) return `<div class="actbadge think">思考中<span class="dots"><i></i><i></i><i></i></span></div>`;
+  if(think&&!h.over&&!h.runningOut&&h.toAct===i) return `<div class="actbadge think">行动中<span class="dots"><i></i><i></i><i></i></span></div>`;
   if(a) return `<div class="actbadge ${a.k}${a.st!==h.street&&!h.over&&a.k!=='fold'?' old':''}${/All-in/.test(a.t)?' shove':''}">${a.t}</div>`;
   return '';
 }
@@ -1731,7 +1791,7 @@ function afterAnim(){
     $('#status').textContent='';
     $('#actions').innerHTML=`<button class="btn next" id="rebuy">重新买入 2000</button>`;
     $('#rebuy').onclick=()=>{S.P[0].stack=BUYIN;S.bought+=BUYIN;newHand();};
-    setHTML('#coach',`<h2>教练提示</h2><p class="why">输光也别慌，复制牌谱发给 Claude，看看是哪几手把钱送出去的。</p>`);
+    setHTML('#coach',`<h2>教练提示</h2><p class="why">输光也别慌，点开复盘，找找这手牌的关键决定。</p>`);
     $('#log').innerHTML='';return;
   }
   let res='';
@@ -1902,7 +1962,10 @@ function renderActions(){
         :`<button class="btn next" id="next">下一手 →<small id="oltimer"></small></button>`;
       const nx=$('#next');if(nx){nx.onclick=()=>{OL.ready=S.hand;olSend({t:'ready'});renderActions();};nx.focus({preventScroll:true});}
       olTick();return;}
-    el.innerHTML=`<button class="btn next" id="next">下一手 →</button>`;$('#next').onclick=newHand;$('#next').focus({preventScroll:true});return;}
+    const nx='<button class="btn next" id="next">下一手 →</button>';
+    el.innerHTML=PC.on&&S.hist.at(-1)?.lesson?`<div id="pcPair"><button class="btn" id="pcOpen">深度复盘</button>${nx}</div>`:nx;
+    if($('#pcOpen')) $('#pcOpen').onclick=privateReview;
+    $('#next').onclick=newHand;if(!$('#private')) $('#next').focus({preventScroll:true});return;}
   if(h.runningOut){st.textContent='All-in，直接发完公共牌';el.innerHTML=`<div class="waiting">发牌中<span class="dots"><i></i><i></i><i></i></span></div>`;return;}
   if(h.toAct!==0){
     st.innerHTML=`总底池 <b>${potTotal()}</b>${h.folded[0]?' · 你已 Fold':''}`;
@@ -2083,23 +2146,29 @@ function bindUI(){
     armBtn(b,MODES[m].label,'切换并重开？',()=>{if(m!==S.mode) setMode(m);});
   });
   olInit();
+  if(/^#coach=\d{13}\.[A-Za-z0-9_-]{43}$/.test(location.hash)){
+    PC.pass=location.hash.slice(7);
+    history.replaceState(null,'',location.pathname+location.search);
+    queueMicrotask(privatePair);
+  }
+  $('#pcHistory').onclick=privateReview;
   const msg=t=>{$('#histmsg').textContent=t;};
   const copy=n=>{
     if(!S.hist.length){msg('还没有牌谱可以复制。');return;}
     const txt=exportText(n),cnt=n?Math.min(n,S.hist.length):S.hist.length,ta=$('#exporttxt');
     const fallback=()=>{ta.hidden=false;ta.value=txt;ta.focus();ta.select();msg('自动复制失败了。下面的文字已全选，按 ⌘C 复制。');};
-    try{navigator.clipboard.writeText(txt).then(()=>{ta.hidden=true;msg(`已复制 ${cnt} 手，粘贴发给 Claude 就行。`);},fallback);}catch(e){fallback();}
+    try{navigator.clipboard.writeText(txt).then(()=>{ta.hidden=true;msg(`已复制 ${cnt} 手。`);},fallback);}catch(e){fallback();}
   };
   $('#coach').addEventListener('click',e=>{const b=e.target.closest('.evalbtn');if(!b||!S.h) return;S.h.evalOpen=+b.dataset.i;afterAnim();});
   $('#exp20').onclick=()=>copy(20);$('#expall').onclick=()=>copy(0);
-  armBtn($('#histclear'),'清空牌谱','确定清空？',()=>{S.hist=[];saveHist();renderHist();$('#exporttxt').hidden=true;msg('牌谱已清空。');});
+  armBtn($('#histclear'),'清空牌谱','含私教记录，确定清空？',()=>{S.hist=[];PC.drafts.clear();PC.contexts.clear();PC.error=null;if(S.h?.over&&S.h.decisions)for(const d of S.h.decisions)delete d.spot;saveHist();renderHist();if(S.h?.over&&!S.settled)renderActions();$('#exporttxt').hidden=true;msg('牌谱已清空。');});
   document.addEventListener('keydown',e=>{
-    if(!S||!S.h||$('#settle')||$('#olveil')||$('#olsecret')||e.target.tagName==='INPUT'&&e.target.type!=='range') return;
+    if(!S||!S.h||$('#settle')||$('#olveil')||$('#private')||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'&&e.target.type!=='range') return;
     const k=e.key.toLowerCase(),btn=s=>{const b=document.querySelector(s);if(b&&!b.disabled){e.preventDefault();b.click();}};
     if(k==='f') btn('[data-a="fold"]');else if(k==='c') btn('[data-a="call"],[data-a="check"]');else if(k==='r') btn('#rbtn');else if(k==='n'||k==='enter'&&S.h.over) btn('#next');
   });
 }
-/* ---------- 在线模式：连点三下标题 → 输入 texas → 开房间和朋友同桌，空位机器人补满 ---------- */
+/* ---------- 在线模式：连点三下标题 → 朋友联机 → 开房间和朋友同桌，空位陪练补满 ---------- */
 // The server deals and runs the bots; this page only shows your seat's view and sends your actions.
 const OL_WS=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'ws://127.0.0.1:8790/':'wss://barryai.cn/texas-ws';
 const OL={ws:null,code:null,lobby:null,busy:false,connected:false,rtt:null,pingAt:0,prefold:-1,ready:-1,deadAt:0,nextAt:0,retry:0,want:null,timer:null,recorded:-1,err:''};
@@ -2116,10 +2185,10 @@ function olToken(){
 const olName=v=>{try{if(v!=null) localStorage.setItem('holdem-ol-name',v);return localStorage.getItem('holdem-ol-name')||'';}catch(e){return v||'';}};
 const olEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function olInit(){
-  // three quick clicks on the title open a bare input box; nothing on the page hints at it
+  // Three taps open the hidden menu. The private code is checked on the server.
   const t=$('.brand h1');let n=0,last=0;
   t.addEventListener('mousedown',e=>{if(e.detail>1) e.preventDefault();});
-  t.addEventListener('click',()=>{const now=Date.now();n=now-last<600?n+1:1;last=now;if(n>=3){n=0;olSecret();}});
+  t.addEventListener('click',()=>{const now=Date.now();n=now-last<600?n+1:1;last=now;if(n>=3){n=0;privateMenu();}});
   $('#olbtn').onclick=()=>olLobby();
   $('#olout').onclick=olCashout;
   const code=new URLSearchParams(location.search).get('room');
@@ -2127,15 +2196,232 @@ function olInit(){
   olHeader();
   if(code&&/^\d{4}$/.test(code)) olLobby(code);
 }
-function olSecret(){
-  if($('#olsecret')) return;
-  const d=document.createElement('div');d.id='olsecret';d.className='olveil';
-  d.innerHTML=`<input id="olkey" class="olkey" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="输入">`;
-  document.body.appendChild(d);const k=$('#olkey');k.focus();
-  const close=()=>d.remove();
-  d.addEventListener('mousedown',e=>{if(e.target===d) close();});
-  k.addEventListener('keydown',e=>{if(e.key==='Escape') close();});
-  k.addEventListener('input',()=>{if(k.value.trim().toLowerCase()==='texas'){close();olLobby();}});
+/* Private lessons. Freeze the public view immediately BEFORE acting. Never serialize a hand,
+   room identifier, another player's cards, final log, or future board into a review request. */
+const PC={on:false,pass:'',contexts:new Map(),readyUntil:0,drafts:new Map(),busy:null,error:'',writeError:false};
+try{PC.on=localStorage.getItem('holdem-private-on')==='1';}catch{}
+function privateSpot(adv,txt){
+  const h=S.h,call=Math.min(curBet()-h.bet[0],S.P[0].stack),pot=potTotal();
+  const allIn=h.contrib.some((x,i)=>x>h.contrib[0]+call||(!h.folded[i]&&!S.P[i].stack&&x<h.contrib[0]+call));
+  const pending=live().filter(i=>i!==0&&canAct(i)&&(!h.acted[i]||h.bet[i]<curBet()));
+  const cards=list=>list.map(lbl).join(' ').replaceAll('\ufe0e','');
+  const chart=adv.gto;
+  return {yetToActIfCall:pending.map(i=>posName(i)).join(' / '),seats:N(),hero:posName(0),hole:cards(h.holes[0]),street:STREET[h.street],
+    board:cards(h.board),made:adv.hand,action:txt,pot,call,
+    stacks:live().map(i=>posName(i)+' '+S.P[i].stack).join(' / '),
+    before:h.path.map(a=>STREET[a.st]+' '+posName(a.p)+' '+a.t).join(' · '),
+    ...(call&&!allIn&&!pending.length?{breakevenPct:+(100*call/(pot+call)).toFixed(1)}:{}),
+    ...(allIn?{sidePotPossible:true}:{}),
+    ...(adv.vsLine&&!allIn&&(h.street>0||!pending.length)?{estimatedEquityPct:Math.round(100*adv.eq)}:{}),
+    ...(chart?{chart:{label:chart.label,raisePct:chart.r,callPct:chart.c,foldPct:chart.f}}:{})};
+}
+function privateRecord(h){
+  const spots=(h.decisions||[]).map(d=>d.spot).filter(Boolean);
+  if(!spots.length) return {};
+  return {lesson:{id:Date.now().toString(36)+'-'+handNo(),spots,board:h.board.map(lbl).join(' '),threads:{}}};
+}
+function privateHands(){return S.hist.filter(r=>r.lesson?.spots?.length).reverse();}
+function privateStats(rows){
+  const counts=new Map();
+  for(const r of rows){
+    const tags=new Set(Object.values(r.lesson.threads).map(thread=>thread[0]?.feedback.topic).filter(Boolean));
+    for(const tag of tags) counts.set(tag,(counts.get(tag)||0)+1);
+  }
+  return [...counts].sort((a,b)=>b[1]-a[1]);
+}
+const privateLabels={right:'想对的地方',gap:'还要考虑',play:'建议打法',rule:'下次问自己'};
+function privateToggle(on){
+  PC.on=on;
+  try{localStorage.setItem('holdem-private-on',on?'1':'0');}catch{}
+  renderHist();
+  if(S.h?.over&&!S.settled) renderActions();
+}
+function privateDialog(title){
+  const d=document.createElement('dialog');d.className='olbox private';d.id='private';
+  d.setAttribute('aria-label',title);d.tabIndex=-1;
+  d.innerHTML='<div class="pcHead"><h2>'+title+'</h2><button class="ghost" id="pcExit" aria-label="关闭">×</button></div><div id="pcBody"></div>';
+  document.body.appendChild(d);
+  d.addEventListener('close',()=>d.remove());
+  d.querySelector('#pcExit').onclick=()=>d.close();
+  d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close();}});
+  return d;
+}
+function privateMenu(){
+  if($('#private')||$('#olveil'))return;
+  const d=privateDialog("Hold’em");
+  d.classList.add('pcMenu');
+  $('#pcBody').innerHTML=`<button class="pcOption" id="pcRoom"><b>朋友联机</b><small>创建房间或加入牌桌</small></button>
+    <button class="pcOption" id="pcEnable"><b>私教</b><small>${PC.on?'查看复盘和错题本':'打完一手，聊聊你当时的想法'}</small></button>
+    ${PC.on?'<button class="ghost" id="pcOff">关闭私教入口</button>':''}
+    <form id="pcAccess" ${PC.on?'hidden':''}>
+      <input id="olkey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="私教访问码" aria-label="私教访问码" required maxlength="96">
+      <button class="btn raise" type="submit">进入私教</button>
+      <small role="status"></small>
+    </form>`;
+  $('#pcRoom').onclick=()=>{d.close();olLobby();};
+  const access=$('#pcAccess'),pin=$('#olkey'),msg=access.querySelector('small'),enter=access.querySelector('button');
+  $('#pcEnable').onclick=()=>{
+    if(PC.on){d.remove();privateReview();return;}
+    if(pin.value.trim())access.requestSubmit();else pin.focus();
+  };
+  access.onsubmit=async e=>{
+    e.preventDefault();
+    if(enter.disabled||!pin.value.trim())return;
+    PC.pass=pin.value.trim();enter.disabled=true;pin.disabled=true;
+    msg.textContent='首次连接可能需要约一分钟。';
+    try{
+      await privateReady(t=>msg.textContent=t);
+      privateToggle(true);
+      if(d.open){d.remove();privateReview();}
+    }catch(err){msg.textContent=err.message;pin.disabled=false;enter.disabled=false;pin.select();}
+  };
+  if($('#pcOff')) $('#pcOff').onclick=()=>{privateToggle(false);d.close();};
+  d.showModal();d.focus();
+}
+// Wake the server and check credentials without ever replaying a paid request.
+function privateTimeout(ms){
+  if(AbortSignal.timeout)return AbortSignal.timeout(ms);
+  const controller=new AbortController();setTimeout(()=>controller.abort(),ms);return controller.signal;
+}
+function privateHeaders(){
+  return {'Content-Type':'application/json',...(PC.pass?{'X-Coach-Pass':PC.pass}:{})};
+}
+async function privateReady(update){
+  const end=Date.now()+110000;
+  while(Date.now()<end){
+    let res;
+    try{
+      res=await fetch('/texas-ws',{method:'POST',headers:{...privateHeaders(),'X-Coach-Check':'1'},
+        signal:privateTimeout(15500),body:'{}'});
+    }catch{}
+    if(res?.status===401){
+      PC.readyUntil=0;PC.needPass=true;PC.pass='';throw Error('请检查私教访问码。');
+    }
+    if(res?.ok){
+      const d=await res.json().catch(()=>null);
+      if(d?.ready){PC.readyUntil=Date.now()+240000;PC.needPass=false;return;}
+      throw Error('请刷新牌桌后重试。');
+    }
+    if(res&&res.status<500)throw Error('私教暂时无法连接，请稍后重试。');
+    update('牌桌正在唤醒，首次可能需要约一分钟。');
+    await new Promise(resolve=>setTimeout(resolve,2500));
+  }
+  throw Error('唤醒超时，请稍后再试。');
+}
+async function privatePair(){
+  privateToggle(true);
+  const d=privateDialog('私教');
+  const body=d.querySelector('#pcBody');
+  body.innerHTML='<p role="status">正在连接私教，首次唤醒可能需要约一分钟。</p><p class="why">打完一手，点「深度复盘」，选你最纠结的那一步。</p><button id="pcPlay" class="btn raise">回到牌桌</button>';
+  const update=t=>body.querySelector('p').textContent=t;
+  body.querySelector('#pcPlay').onclick=()=>d.close();
+  d.showModal();
+  try{await privateReady(update);update('私教已开启。下次用这个浏览器打开牌桌即可。');}
+  catch(e){update(e.message);}
+}
+function privateReview(){
+  if($('#private'))return;
+  const d=privateDialog('私教'),box=$('#pcBody'),rows=privateHands();
+  if(!rows.length){
+    box.innerHTML='<p>私教已开启。打完一手后，点「深度复盘」，选你最纠结的那一步。</p><p class="why">输赢都可以复盘。旧版牌谱缺少决策时的筹码快照，无法盲评。</p><button class="btn raise" id="pcPlay">回到牌桌</button>';
+    $('#pcPlay').onclick=()=>d.close();d.showModal();return;
+  }
+  // Opening a lesson only checks access. Never submit a question before the player sends it.
+  if(Date.now()>=PC.readyUntil&&!PC.needPass&&!PC.checking){
+    PC.checking=privateReady(()=>{}).catch(()=>{}).finally(()=>{PC.checking=null;});
+  }
+  let row=rows[0],index=row.lesson.spots.length-1,book=false;
+  const key=()=>row.lesson.id+'-'+index;
+  const esc=text=>olEsc(String(text).replace(/大语言模型|语言模型|人工智能|大模型|深度求索|deep\s*seek|open\s*ai|chatgpt|gpt[- ]?\d[.\d]*|codex|astra|claude|\bAI\b/gi,'教练')),stats=()=>privateStats(rows);
+  const label=r=>'第 '+r.n+' 手 · '+r.lesson.spots[0].hero+' · '+r.lesson.spots[0].hole;
+  function draw(){
+    d.scrollTop=0;
+    const lesson=row.lesson,spot=lesson.spots[index],thread=lesson.threads[index]||[];
+    const counts=stats(),practice=counts.filter(x=>x[1]>=2),top=practice[0];
+    const talking=!!thread.length,waiting=PC.busy===key();
+    const shown=rows.filter(r=>Object.keys(r.lesson.threads).length);
+    box.innerHTML=`<div class="pcTabs"><button id="pcReview" aria-pressed="${!book}">深度复盘</button><button id="pcBook" aria-pressed="${book}">错题本</button></div><div id="pcMain"></div>`;
+    $('#pcReview').onclick=()=>{book=false;draw();};$('#pcBook').onclick=()=>{book=true;draw();};
+    const main=$('#pcMain');
+    if(book){
+      main.innerHTML=`<p class="why">已复盘 ${shown.length} 手 · 同一手同类问题只算一次 · 仅保留本浏览器最近 300 手牌谱内的点评</p>
+        ${top?'<p class="pcRule">优先练「'+esc(top[0])+'」，已出现 '+top[1]+' 手。</p>':''}
+        ${!counts.length?'<p>还没有明确的错误。教练只会记录有依据的问题。</p>':''}
+        ${counts.map(([tag,count])=>{
+          const matching=rows.filter(r=>Object.values(r.lesson.threads).some(t=>t[0]?.feedback.topic===tag));
+          return '<details '+(tag===counts[0][0]?'open':'')+'><summary>'+esc(tag)+' · '+count+' 手</summary>'+matching.map(r=>{
+            const i=Object.keys(r.lesson.threads).find(k=>r.lesson.threads[k][0]?.feedback.topic===tag);
+            return '<button class="pcOption" data-row="'+rows.indexOf(r)+'" data-i="'+i+'"><b>'+esc(label(r))+' · '+r.lesson.spots[i].street+'</b><small>'+esc(r.lesson.threads[i][0].feedback.rule)+'</small></button>';
+          }).join('')+'</details>';
+        }).join('')}`;
+      for(const b of main.querySelectorAll('[data-row]')) b.onclick=()=>{row=rows[+b.dataset.row];index=+b.dataset.i;book=false;draw();};
+      return;
+    }
+    const opts=(list,sel,fn)=>list.map((x,i)=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+esc(fn(x))+'</option>').join('');
+    main.innerHTML=`<div class="pcChoose"><select aria-label="选择牌局" id="pcHand">${opts(rows,rows.indexOf(row),label)}</select>
+      <select aria-label="选择决策" id="pcStep">${opts(lesson.spots,index,x=>x.street+' · '+x.action)}</select></div>
+      <div class="pcSpot"><div><b>${esc(spot.hole)}</b>　${esc(spot.board||'翻牌前')}</div>
+      <div>底池 ${spot.pot}　${spot.call?'需跟 '+spot.call:'可 Check'}　${spot.breakevenPct!=null?'跟注门槛 '+spot.breakevenPct+'%':spot.sidePotPossible?'需考虑边池':spot.yetToActIfCall?'身后还有人':''}</div>
+      <details><summary>当时的行动路线</summary><p>${esc(spot.before||'你第一个行动')} → 你 ${esc(spot.action)}</p><p>剩余筹码　${esc(spot.stacks)}</p>
+      ${talking&&spot.chart?'<p>翻前参考表 · 加注 '+spot.chart.raisePct+'%　跟注 '+spot.chart.callPct+'%　弃牌 '+spot.chart.foldPct+'%</p>':''}</details></div>
+      <div id="pcChat" aria-live="polite">${thread.map(t=>`<p class="pcMe">${esc(t.question)}</p>`+Object.entries(privateLabels).map(([k,title])=>`<section class="${k==='rule'?'pcRule':''}"><b>${title}</b><div>${esc(t.feedback[k])}</div></section>`).join('')).join('')}${waiting?'<p class="pcMe">'+esc(PC.drafts.get(key())||'')+'</p>':''}</div>
+      ${talking?`<details class="pcResult"><summary>揭晓这手牌</summary><p>公共牌　${esc(lesson.board||'未发出')}</p><p>${row.players.map(p=>esc(p.pos+' '+p.cards)).join('　')}</p><p>${esc(row.end.split('（')[0])}</p></details>`:''}
+      <form id="pcAsk"><label for="pcThought">${talking?'继续追问':'这一步，你当时怎么想的？'}</label>
+      <textarea id="pcThought" rows="3" maxlength="800" required placeholder="${talking?'换个下注尺寸呢？':'比如，我觉得他没加注，手里应该没有强牌……'}"></textarea>
+      <div id="pcMessage" role="status"></div>
+      <div class="pcSend"><small>只看当时的牌面和行动，先别透露结果。</small><button class="btn raise" ${PC.busy?'disabled':''}>回复</button></div></form>`;
+    $('#pcHand').onchange=e=>{row=rows[+e.target.value];index=row.lesson.spots.length-1;draw();};
+    $('#pcStep').onchange=e=>{index=+e.target.value;draw();};
+    const input=$('#pcThought'),message=$('#pcMessage');
+    input.value=waiting?'':PC.drafts.get(key())||'';input.disabled=waiting;
+    input.oninput=()=>PC.drafts.set(key(),input.value);
+    if(PC.writeError)message.textContent='浏览器空间不足，新复盘暂时只保留在当前页面。';
+    if(PC.error?.id===key())message.textContent=PC.error.message;
+
+    if(PC.needPass){
+      const pin=document.createElement('input');pin.type='password';pin.placeholder='私教访问码';pin.autocomplete='off';pin.required=true;
+      pin.value=PC.pass;pin.oninput=()=>PC.pass=pin.value.trim();message.after(pin);
+    }
+    $('#pcAsk').onsubmit=async e=>{
+      e.preventDefault();
+      const question=input.value.trim(),id=key(),step=index;
+      if(!question||PC.busy)return;
+      PC.drafts.set(id,question);PC.busy=id;PC.error=null;
+      const history=thread.slice(-4).map(t=>({question:t.question,comment:Object.keys(privateLabels).map(k=>t.feedback[k]).join(' ')}));
+      draw();$('#pcChat .pcMe:last-of-type')?.scrollIntoView({block:'start'});
+      try{
+        if(PC.checking)await PC.checking;
+        if(Date.now()>=PC.readyUntil)await privateReady(()=>{});
+        const response=await fetch('/texas-ws',{method:'POST',headers:privateHeaders(),
+          signal:privateTimeout(75000),body:JSON.stringify({spot,thought:question,history,context:PC.contexts.get(id),practice:practice.slice(0,3).map(x=>x[0])})});
+        if(response.status===401){PC.readyUntil=0;PC.needPass=true;PC.pass='';}
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.feedback)throw Error(response.status===401?'请检查私教访问码。':response.status===429?'请稍后再试。':'暂时没收到回复，请重试。');
+        PC.needPass=false;PC.readyUntil=Date.now()+240000;
+        PC.contexts.delete(id);
+        if(data.context){
+          PC.contexts.set(id,data.context);
+          if(PC.contexts.size>5)PC.contexts.delete(PC.contexts.keys().next().value);
+        }
+        thread.push({question,feedback:data.feedback});
+        if(thread.length>6)thread.splice(1,thread.length-6);
+        lesson.threads[step]=thread;PC.drafts.delete(id);saveHist();
+      }catch(err){PC.error={id,message:err.name==='Error'?err.message:'网络连接失败，已保留输入，请重试。'};}
+      finally{
+        PC.busy=null;
+        const open=$('#private');
+        if(open?.redraw) open.redraw(id);
+      }
+    };
+  }
+  d.redraw=id=>{
+    draw();
+    if(key()===id&&!book){
+      const last=$('#pcChat .pcMe:last-of-type');
+      (PC.error?$('#pcMessage'):last)?.scrollIntoView({block:'start'});
+    }
+  };
+  draw();d.showModal();d.focus();
 }
 const olLive=()=>OL.connected&&OL.ws?.readyState===1;
 function olSend(o){
@@ -2258,10 +2544,10 @@ function olAct(p,type,raiseTo){
   h.freeCheck=false;olSend({t:'act',hand:S.hand,type,to:raiseTo||0});
 }
 function olRecord(){
-  // the hand goes into the same hand history as offline play, so it can be copied to Claude
+  // the hand goes into the same hand history as offline play, so it can be copied to Noah
   const h=S.h;OL.recorded=S.hand;
   (S.sess.pl=S.sess.pl||[]).push(S.P.map((p,i)=>netOf(i)));if(S.sess.pl.length>40) S.sess.pl.shift();
-  S.hist.push({n:handNo(),mode:N(),players:S.P.map((p,i)=>({name:nameOf(i),pos:posName(i),cards:h.holes[i][0]==null?'(没亮牌)':h.holes[i].map(lbl).join(' ')})),
+  S.hist.push({n:handNo(),mode:N(),...privateRecord(h),players:S.P.map((p,i)=>({name:nameOf(i),pos:posName(i),cards:h.holes[i][0]==null?'(没亮牌)':h.holes[i].map(lbl).join(' ')})),
     log:h.log.slice(1).map(l=>l.t),end:`你 ${S.P[0].stack}（在线房间 ${OL.code}，本场盈亏 ${fmtNet()}）`});
   if(S.hist.length>300) S.hist.splice(0,S.hist.length-300);
   saveHist();renderHist();
@@ -2347,7 +2633,7 @@ function olPaint(){
       $('#olquit').onclick=olOffline;return;
     }
     if(S.online){box.innerHTML=err+'<button class="ghost" id="olquit">回单机</button>';$('#olquit').onclick=olOffline;return;}
-    box.innerHTML=`<h2>在线房间</h2><p class="why">2 人即可开局，最多 6 人。中途加入从下一手入座，初始筹码 2,000。空位由机器人补齐。</p>
+    box.innerHTML=`<h2>在线房间</h2><p class="why">2 人即可开局，最多 6 人。中途加入从下一手入座，初始筹码 2,000。空位由陪练补齐。</p>
       <label class="olf">你的名字<input id="olname" maxlength="12" value="${olEsc(olName())}" autocomplete="off"></label>
       <div class="olrow"><button class="btn call" id="olcreate">开个房间</button></div>
       <div class="olrow"><input id="olcode" inputmode="numeric" maxlength="4" placeholder="4 位房间码" value="${olEsc(OL.join||'')}"><button class="btn" id="oljoin">加入</button></div>
@@ -2365,7 +2651,7 @@ function olPaint(){
     <p class="why">${waiting?'已加入，等本手结束后自动入座。':L.leaving?'本手结束后自动结算离开，仍需正常出牌。':L.started?'朋友可以中途加入，下一手入座。'+(active?'你还在牌局中，选离开后会打完本手再结算。':''):'把房间码或链接发给朋友，2 人就能开局。'}</p>
     <div class="olrow"><input id="ollink" readonly value="${olEsc(link)}"><button class="ghost" id="olcopy">复制链接</button></div>
     <ul class="olppl">${L.players.map(p=>`<li><b>${olEsc(p.name)}</b>${p.host?'<small>房主</small>':''}${p.name===L.you?'<small>你</small>':''}${p.online?'':'<small class="away">离线</small>'}${L.started&&!p.seated?'<small>下一手入座</small>':''}</li>`).join('')}
-      ${[...Array(Math.max(0,6-L.players.length))].map(()=>'<li class="bot">机器人</li>').join('')}</ul>
+      ${[...Array(Math.max(0,6-L.players.length))].map(()=>'<li class="bot">陪练</li>').join('')}</ul>
     ${err}
     <div class="olrow end">${!L.started?(L.isHost?`<button class="btn call" id="olstart" ${L.players.length<2?'disabled':''}>${L.players.length<2?'等朋友进来（至少 2 人）':'开局'}</button>`:'<span class="why">等房主开局</span>'):(S.online?'<button class="btn" id="olback">回到牌桌</button>':'<span class="why">下一手开始时入座</span>')}
       <button class="ghost" id="olquit" ${olLive()&&!OL.busy?'':'disabled'}>${L.leaving?'取消离开':!S.online?'离开房间':active?'本手结束后离开':'结算离开'}</button></div>`;
